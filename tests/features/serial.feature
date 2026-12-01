@@ -16,6 +16,12 @@ Feature: Serial capture
     And the line is flagged as containing invalid UTF-8
     And the line has a host timestamp and the next cursor
 
+  @SER-02
+  Scenario: Shell prompt redraw and colours
+    Given a serial capture is open
+    When the device prints "\e[1;32muart:~$ \e[m\e[8D\e[J<inf> main: boot"
+    Then the line is stored as "<inf> main: boot"
+
   @SER-04
   Scenario: Filtered read advances the cursor
     Given the buffer holds 100 lines, 3 containing "<err>"

@@ -21,12 +21,40 @@ class Lines:
 
 
 def decode(raw: bytes) -> tuple[str, bool]:
-    """Return a line's text without its line ending, and whether it held invalid UTF-8."""
-    raw = raw.removesuffix(b"\r")
+    """Return a line's text as a terminal would show it, and whether it held invalid UTF-8."""
     try:
-        return raw.decode(), False
+        return render(raw.decode()), False
     except UnicodeDecodeError:
-        return raw.decode(errors="replace"), True
+        return render(raw.decode(errors="replace")), True
+
+
+# A control sequence (ESC [ ... final byte), another escape, a cursor control character, or
+# the end of the line, so the text after the last control is written too.
+_CONTROL = re.compile(r"\x1b\[([0-?]*)[ -/]*([@-~])|\x1b[ -~]|[\r\b]|\Z")
+
+
+def render(text: str) -> str:
+    """Replay a line's cursor moves and erasures, as Zephyr's shell redraws its prompt with
+    them, and drop every other escape sequence, such as colours."""
+    shown: list[str] = []
+    cursor = 0
+    position = 0
+    for control in _CONTROL.finditer(text):
+        for character in text[position : control.start()]:
+            shown[cursor : cursor + 1] = [character]
+            cursor += 1
+        position = control.end()
+        final, parameter = control.group(2), control.group(1) or ""
+        steps = int(parameter) if parameter.isdigit() else 1
+        if control.group(0) == "\r":
+            cursor = 0
+        elif control.group(0) == "\b" or final == "D":
+            cursor = max(cursor - steps, 0)
+        elif final == "C":
+            cursor = min(cursor + steps, len(shown))
+        elif final in ("J", "K") and parameter in ("", "0"):
+            del shown[cursor:]
+    return "".join(shown)
 
 
 DEFAULT_CAPACITY = 50_000
