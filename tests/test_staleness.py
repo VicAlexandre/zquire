@@ -73,6 +73,13 @@ def test_fresh_build_is_not_stale(built):
     assert stale(built) is False
 
 
+@pytest.mark.parametrize("port", ["/dev/ttyACM0", ""], ids=["set", "cleared"])
+def test_console_port_does_not_make_a_build_stale(built, port):
+    call(built, "profile_update", name="one", console_port="/dev/ttyUSB0")
+    call(built, "profile_update", name="one", console_port=port)
+    assert stale(built) is False
+
+
 def test_modified_application_file(built):
     write(built / "app" / "src" / "main.c")
     assert stale(built) is True

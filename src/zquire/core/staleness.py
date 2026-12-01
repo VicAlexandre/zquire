@@ -39,12 +39,17 @@ def _fingerprint(application: Path, files: list[Path]) -> str:
     return hashlib.sha256(names.encode()).hexdigest()
 
 
+def _built_from(settings: dict) -> dict:
+    """The settings a build depends on: the console port only matters once it runs."""
+    return {key: value for key, value in settings.items() if key != "console_port"}
+
+
 def snapshot(workspace: Workspace, settings: dict, started_ns: int, excluded: set[Path]) -> dict:
     """Record what a successful build depended on, to judge later whether it is stale."""
     application = workspace.resolve(settings["application"])
     record = {
         "started_ns": started_ns,
-        "settings": settings,
+        "settings": _built_from(settings),
         "application_files": _fingerprint(application, _application_files(application, excluded)),
     }
     head = _zephyr_head(workspace)
@@ -61,7 +66,7 @@ def _modified_since(path: Path, since_ns: int) -> bool:
 
 
 def is_stale(workspace: Workspace, settings: dict, success: dict, excluded: set[Path]) -> bool:
-    if success["settings"] != settings:
+    if success["settings"] != _built_from(settings):
         return True
     if success.get("zephyr_head") != _zephyr_head(workspace):
         return True

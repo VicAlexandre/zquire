@@ -108,6 +108,24 @@ def test_device_testing_without_a_capture(root, monkeypatch):
     assert (twister_calls(root)[0]["device_serial"], result["warnings"]) == ("/dev/ttyACM0", [])
 
 
+def with_console_port(root, port):
+    call(root, "profile_create", name="p", application="app", board="b", console_port=port)
+    call(root, "profile_activate", name="p")
+
+
+def test_device_testing_uses_the_profile_console_port(root, monkeypatch):
+    monkeypatch.setattr(serial_port, "usb_ports", lambda: [])
+    with_console_port(root, "/dev/ttyUSB1")
+    run(root, device_testing=True)
+    assert twister_calls(root)[0]["device_serial"] == "/dev/ttyUSB1"
+
+
+def test_device_testing_prefers_the_capture_port_to_the_profile(root, console):
+    with_console_port(root, "/dev/ttyUSB1")
+    run(root, device_testing=True)
+    assert twister_calls(root)[0]["device_serial"] == str(console)
+
+
 def test_console_that_does_not_come_back(root, console, monkeypatch):
     monkeypatch.setattr(serial, "RESUME_TIMEOUT_S", 0.3)
     twister_port(root, console, None)

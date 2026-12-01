@@ -2,6 +2,7 @@ import pytest
 
 from tests.workspaces import t2, t3
 from zquire.adapters.store import read_toml
+from zquire.core import profiles
 from zquire.core.context import Context
 from zquire.core.workspace import locate
 from zquire.errors import ZquireError
@@ -363,3 +364,37 @@ def test_active_profile_survives_a_restart(tmp_path):
     call(root, "profile_activate", name="bench-1")
     restarted = Context(locate(root))
     assert invoke(TOOLS["status"], {}, restarted)["workspace"]["active_profile"] == "bench-1"
+
+
+def test_console_port_is_unset_by_default(root):
+    profile = call(root, "profile_create", name="b", board=BOARD)["profile"]
+    assert "console_port" not in profile
+
+
+def test_console_port_is_kept_copied_and_cleared(root):
+    call(root, "profile_create", name="a", board=BOARD, console_port="/dev/ttyACM0")
+    copied = call(root, "profile_create", name="b", **{"from": "a"})["profile"]
+    assert copied["console_port"] == "/dev/ttyACM0"
+    cleared = call(root, "profile_update", name="b", console_port="")["profile"]
+    assert "console_port" not in cleared
+    listed = {p["name"]: p for p in call(root, "profile_list")["profiles"]}
+    assert ("console_port" in listed["a"], "console_port" in listed["b"]) == (True, False)
+
+
+def test_creating_with_an_empty_console_port_leaves_it_unset(root):
+    profile = call(root, "profile_create", name="b", board=BOARD, console_port="")["profile"]
+    assert "console_port" not in profile
+
+
+@pytest.mark.parametrize(
+    ("ports", "active", "expected"),
+    [({"a": "/dev/ttyACM0"}, "a", "/dev/ttyACM0"), ({"a": None}, "a", None), ({}, None, None)],
+    ids=["active-with-port", "active-without-port", "no-active-profile"],
+)
+def test_console_port_of_the_active_profile(root, ports, active, expected):
+    for name, port in ports.items():
+        extra = {} if port is None else {"console_port": port}
+        call(root, "profile_create", name=name, board=BOARD, **extra)
+    if active is not None:
+        call(root, "profile_activate", name=active)
+    assert profiles.console_port(locate(root)) == expected

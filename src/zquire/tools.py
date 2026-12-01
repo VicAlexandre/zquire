@@ -133,12 +133,19 @@ _SETTINGS = {
     },
     "snippets": _STRINGS,
     "shields": _STRINGS,
+    "console_port": {
+        "type": "string",
+        "description": (
+            "The board's console, like /dev/ttyACM0, opened by serial_open when no port is "
+            "given. An empty string clears it."
+        ),
+    },
 }
 
 _PROFILE = {
     "type": "object",
     "properties": {"name": {"type": "string"}, **_SETTINGS},
-    "required": ["name", *_SETTINGS],
+    "required": ["name", *(key for key in _SETTINGS if key != "console_port")],
 }
 
 _NAME = {"name": {"type": "string"}}
@@ -547,7 +554,8 @@ TOOLS = {
                     "device_serial": {
                         "type": "string",
                         "description": "The board's console port. Defaults to the serial "
-                        "capture's port, else the only USB serial port. A capture on it is "
+                        "capture's port, else the active profile's console_port, else the only "
+                        "USB serial port. A capture on it is "
                         "paused during the run.",
                     },
                     "timeout_s": {
@@ -802,14 +810,18 @@ TOOLS = {
         Tool(
             name="serial_open",
             description=(
-                "Open a serial capture on a port, or on the only USB serial port when none is "
-                "given. The capture keeps buffering lines until serial_close."
+                "Open a serial capture on a port, else on the active profile's console_port, "
+                "else on the only USB serial port. The capture keeps buffering lines until "
+                "serial_close."
             ),
             input_schema=_input(
                 {
                     "port": {
                         "type": "string",
-                        "description": "Device, like /dev/ttyACM0. Detected when omitted.",
+                        "description": (
+                            "Device, like /dev/ttyACM0. Default: the active profile's "
+                            "console_port, else detected."
+                        ),
                     },
                     "baud": {
                         "type": "integer",

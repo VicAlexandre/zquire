@@ -73,3 +73,10 @@ Feature: Build profiles
     When "debug.conf" is modified
     And the agent calls "profile_list"
     Then "bench-debug" is marked stale
+
+  @BLD-11 @SER-01
+  Scenario: Open the profile's console port
+    Given three USB serial ports are connected
+    And the active profile's console port is "/dev/ttyUSB0"
+    When the agent calls "serial_open" without a port
+    Then the capture is open on "/dev/ttyUSB0"
