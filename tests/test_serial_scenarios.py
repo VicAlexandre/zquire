@@ -25,6 +25,11 @@ def test_invalid_utf8_from_the_device():
     pass
 
 
+@scenario(FEATURE, "Shell prompt redraw and colours")
+def test_shell_prompt_redraw_and_colours():
+    pass
+
+
 @scenario(FEATURE, "Filtered read advances the cursor")
 def test_filtered_read_advances_the_cursor():
     pass
@@ -157,6 +162,18 @@ def device_prints_invalid(device, call, outcome):
     device.print(b"bad \xff\xfe bytes\r\n")
     captured(call, 1)
     outcome["line"] = call("serial_read")["lines"][0]
+
+
+@when(parsers.re(r'the device prints "(?P<text>[^"]*\\e[^"]*)"$'))
+def device_prints_escapes(device, call, outcome, text):
+    device.print(text.replace("\\e", "\x1b") + "\r\n")
+    captured(call, 1)
+    outcome["line"] = call("serial_read")["lines"][0]
+
+
+@then(parsers.parse('the line is stored as "{text}"'))
+def stored_as(outcome, text):
+    assert outcome["line"]["text"] == text
 
 
 @when(

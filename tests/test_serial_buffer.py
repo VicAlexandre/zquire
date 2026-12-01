@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from zquire.core.serial_buffer import DEFAULT_CAPACITY, Buffer, Lines, decode, event
+from zquire.core.serial_buffer import DEFAULT_CAPACITY, Buffer, Lines, decode, event, render
 
 
 @pytest.mark.parametrize(
@@ -30,8 +30,8 @@ def test_lines(chunks, expected):
     [
         (b"plain", ("plain", False)),
         (b"plain\r", ("plain", False)),
-        (b"two\r\r", ("two\r", False)),
-        (b"mid\rdle", ("mid\rdle", False)),
+        (b"two\r\r", ("two", False)),
+        (b"mid\rdle", ("dle", False)),
         ("µs".encode(), ("µs", False)),
         (b"bad \xff\xfe\r", ("bad \ufffd\ufffd", True)),
         (b"\xe2\x82", ("\ufffd", True)),
@@ -39,6 +39,59 @@ def test_lines(chunks, expected):
 )
 def test_decode(raw, expected):
     assert decode(raw) == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "shown"),
+    [
+        ("\x1b[1;32muart:~$ \x1b[m\x1b[8D\x1b[J<inf> main: boot", "<inf> main: boot"),
+        ("\x1b[1;31m<err> fail\x1b[0m", "<err> fail"),
+        ("abc\x1b[2Dx", "axc"),
+        ("abc\x1b[D\x1b[K", "ab"),
+        ("abc\x1b[0J", "abc"),
+        ("abc\x1b[2Kx", "abcx"),
+        ("abc\x1b[9D!", "!bc"),
+        ("ab\x1b[1Dz\x1b[5Cy", "azy"),
+        ("ab\b\bxy", "xy"),
+        ("\bx", "x"),
+        ("long\rhi", "hing"),
+        ("a\x1b7b\x1b8", "ab"),
+        ("x\x1b[?25ly", "xy"),
+        ("", ""),
+        ("abcdef\x1b[3D\x1b[Jx", "abcx"),
+        ("abcdef\x1b[3D\x1b[Kx", "abcx"),
+        ("abc\x1b[2D\x1b[0Jx", "ax"),
+        ("abc\x1b[2D\x1b[my", "ayc"),
+        ("abc\x1b[3D\x1b[1Cx", "axc"),
+        ("abc\x1b[2Dx\x1b[m", "axc"),
+        ("abc\bx", "abx"),
+    ],
+    ids=[
+        "zephyr-prompt-redraw",
+        "colours",
+        "cursor-back-overwrites",
+        "erase-to-end",
+        "erase-explicit-0",
+        "erase-whole-line-ignored",
+        "back-clamps-at-start",
+        "forward-clamps-at-end",
+        "backspaces",
+        "backspace-at-start",
+        "carriage-return-overwrites",
+        "two-byte-escapes",
+        "private-sequence",
+        "empty",
+        "erase-display-mid-line",
+        "erase-line-mid-line",
+        "erase-explicit-0-mid-line",
+        "other-sequences-erase-nothing",
+        "cursor-forward",
+        "overwrite-before-a-later-escape",
+        "backspace-moves-one",
+    ],
+)
+def test_render(text, shown):
+    assert render(text) == shown
 
 
 def filled(*texts, kind="rx"):
