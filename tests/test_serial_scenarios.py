@@ -1,4 +1,5 @@
 import codecs
+import re
 import threading
 import time
 from datetime import datetime, timedelta, timezone
@@ -52,6 +53,11 @@ def test_send_a_command_and_expect_its_reply():
 
 @scenario(FEATURE, "Expected reply never arrives")
 def test_expected_reply_never_arrives():
+    pass
+
+
+@scenario(FEATURE, "Filtered read with context")
+def test_filtered_read_with_context():
     pass
 
 
@@ -186,9 +192,34 @@ def stored_as(outcome, text):
     assert outcome["line"]["text"] == text
 
 
+@given(parsers.re(r"the buffer holds (?P<quoted>\"[^\"]+\"(?:(?:, | and )\"[^\"]+\")+)$"))
+def buffer_holds_lines(device, call, console, quoted):
+    call("serial_open", port=str(console))
+    lines = re.findall(r'"([^"]+)"', quoted)
+    device.print("".join(f"{line}\r\n" for line in lines))
+    captured(call, len(lines))
+
+
+@when(
+    parsers.parse(
+        'the agent calls "serial_read" with cursor {cursor:d}, filter "{filter}" '
+        "and context_lines {lines:d}"
+    )
+)
+def agent_reads_with_context(call, outcome, cursor, filter, lines):
+    outcome["result"] = call("serial_read", cursor=cursor, filter=filter, context_lines=lines)
+
+
+@then(parsers.re(r"the lines (?P<quoted>\"[^\"]+\"(?:(?:, | and )\"[^\"]+\")+) are returned$"))
+def these_lines_returned(outcome, quoted):
+    expected = re.findall(r'"([^"]+)"', quoted)
+    assert [line["text"] for line in outcome["result"]["lines"]] == expected
+
+
 @when(
     parsers.re(
-        r'the agent calls "serial_read" with cursor (?P<cursor>\d+)( and filter "(?P<filter>.*)")?'
+        r'the agent calls "serial_read" with cursor (?P<cursor>\d+)'
+        r'( and filter "(?P<filter>[^"]*)")?$'
     )
 )
 def agent_reads(call, outcome, cursor, filter):

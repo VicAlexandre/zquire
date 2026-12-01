@@ -852,6 +852,14 @@ TOOLS = {
                     **_SERIAL_CURSOR,
                     **_SERIAL_LIMIT,
                     "filter": {"type": "string", "description": "Python regex to search for."},
+                    "context_lines": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": (
+                            "With filter, also return this many lines before and after each "
+                            "match, as grep -C does. Default 0."
+                        ),
+                    },
                 },
                 [],
             ),
