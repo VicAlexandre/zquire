@@ -137,7 +137,11 @@ def twister(
         if device_testing:
             captured = serial.capture_port(workspace)
             if device_serial is None:
-                device_serial = captured or serial.pick_port(serial_port.usb_ports())
+                device_serial = (
+                    captured
+                    or profiles.console_port(workspace)
+                    or serial.pick_port(serial_port.usb_ports())
+                )
             arguments += ["--device-testing", "--device-serial", device_serial]
             # Twister opens the board's console itself, and the capture holds it exclusively.
             released = (

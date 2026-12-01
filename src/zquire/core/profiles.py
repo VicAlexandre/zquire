@@ -59,6 +59,10 @@ def _save(workspace: Workspace, profiles: dict[str, dict]) -> None:
     write_toml(_profiles_file(workspace), profiles)
 
 
+def console_port(workspace: Workspace) -> str | None:
+    return load(workspace).get(active_profile(workspace), {}).get("console_port")
+
+
 def _set_active(workspace: Workspace, name: str) -> None:
     state = read_state(workspace)
     state["active_profile"] = name
@@ -130,6 +134,13 @@ def _normalised(workspace: Workspace, settings: dict) -> dict:
     return settings
 
 
+def _without_cleared(settings: dict) -> dict:
+    # TOML has no null, so an empty console port clears it.
+    if settings.get("console_port") == "":
+        del settings["console_port"]
+    return settings
+
+
 def create(context: Context, name: str, **changes) -> dict:
     workspace = context.workspace
     if not _NAME.fullmatch(name):
@@ -149,7 +160,7 @@ def create(context: Context, name: str, **changes) -> dict:
     settings = dict(_DEFAULTS)
     if source is not None:
         settings.update({k: v for k, v in get(profiles, source).items() if k != "build_dir"})
-    settings.update(_normalised(workspace, changes))
+    settings = _without_cleared(settings | _normalised(workspace, changes))
     defaults_applied = []
     if "application" not in settings:
         settings["application"] = _default_application(workspace)
@@ -167,7 +178,7 @@ def create(context: Context, name: str, **changes) -> dict:
 def update(context: Context, name: str, **changes) -> dict:
     workspace = context.workspace
     profiles = load(workspace)
-    settings = {**get(profiles, name), **_normalised(workspace, changes)}
+    settings = _without_cleared({**get(profiles, name), **_normalised(workspace, changes)})
     _check_build_dir_free(workspace, profiles, name, settings["build_dir"])
     profiles[name] = settings
     _save(workspace, profiles)

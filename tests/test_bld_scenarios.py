@@ -1,10 +1,12 @@
 import os
 import time
+from pathlib import Path
 
 import pytest
 from pytest_bdd import given, parsers, scenario, then, when
 
 from tests.workspaces import build_calls, fake_west_build, flash_calls, t3
+from zquire.adapters import serial_port
 from zquire.core.context import Context
 from zquire.core.workspace import locate
 from zquire.errors import ZquireError
@@ -68,6 +70,11 @@ def test_board_from_west_config():
     pass
 
 
+@scenario(FEATURE, "Open the profile's console port")
+def test_open_the_profiles_console_port():
+    pass
+
+
 @scenario("features/workspace.feature", "Active target persists across restarts")
 def test_active_profile_persists():
     pass
@@ -92,6 +99,41 @@ def attempt(outcome, root, tool, **arguments):
         outcome["result"] = call(root, tool, **arguments)
     except ZquireError as error:
         outcome["error"] = error
+
+
+@pytest.fixture
+def ports(tmp_path, device):
+    """USB port names, each a link to a pseudo-terminal, as /dev cannot be written to."""
+    links = {}
+    for name in ("/dev/ttyUSB0", "/dev/ttyUSB1", "/dev/ttyACM0"):
+        links[name] = tmp_path / Path(name).name
+        links[name].symlink_to(device.port)
+    return links
+
+
+@given("three USB serial ports are connected")
+def three_ports(ports, monkeypatch):
+    found = [serial_port.Candidate(str(link), "USB") for link in ports.values()]
+    monkeypatch.setattr(serial_port, "usb_ports", lambda: found)
+
+
+@given(parsers.parse('the active profile\'s console port is "{port}"'))
+def profile_console_port(root, ports, port):
+    call(root, "profile_create", name="bench-1", application="app", board="b")
+    call(root, "profile_update", name="bench-1", console_port=str(ports[port]))
+    call(root, "profile_activate", name="bench-1")
+
+
+@when('the agent calls "serial_open" without a port')
+def open_without_port(root, outcome, request):
+    request.addfinalizer(lambda: call(root, "serial_close"))
+    attempt(outcome, root, "serial_open")
+
+
+@then(parsers.parse('the capture is open on "{port}"'))
+def capture_open_on(outcome, ports, port):
+    assert outcome["result"]["port"] == str(ports[port])
+    assert outcome["result"]["detected"] is False
 
 
 @given(parsers.parse('profile "{name}" builds "{application}" for "{board}"'))

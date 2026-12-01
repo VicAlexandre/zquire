@@ -9,7 +9,7 @@ from pathlib import Path
 import zquire
 from zquire.adapters import ipc, serial_port
 from zquire.adapters.store import prepare_state_dir
-from zquire.core import board_lock
+from zquire.core import board_lock, profiles
 from zquire.core.context import Context
 from zquire.core.serial_buffer import DEFAULT_CAPACITY
 from zquire.core.workspace import Workspace
@@ -167,8 +167,9 @@ def _open(
             "detected": False,
         }
         return {**opened, "already_open": True, "next_cursor": info["next_cursor"]}
-    detected = port is None
-    device = pick_port(serial_port.usb_ports()) if detected else port
+    device = port or profiles.console_port(workspace)
+    detected = device is None
+    device = pick_port(serial_port.usb_ports()) if detected else device
     baud = DEFAULT_BAUD if baud is None else baud
     buffer_lines = DEFAULT_CAPACITY if buffer_lines is None else buffer_lines
     _start(workspace, device, baud, buffer_lines)

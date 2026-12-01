@@ -139,6 +139,12 @@ def test_open_detects_the_port(root, device, monkeypatch):
     captured(lambda tool, **a: call(root, tool, **a), 1)
 
 
+def test_given_port_beats_the_profile_console_port(root, device):
+    call(root, "profile_create", name="p", application="app", board="b", console_port="/dev/none")
+    call(root, "profile_activate", name="p")
+    assert call(root, "serial_open", port=device.port)["port"] == device.port
+
+
 def test_open_detects_no_port(root, monkeypatch):
     monkeypatch.setattr(serial_port, "usb_ports", list)
     assert fails(root, "serial_open").code == "PORT_NOT_FOUND"
