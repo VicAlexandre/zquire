@@ -5,6 +5,8 @@ from pathlib import Path
 from zquire.core.workspace import Workspace
 
 _APPLICATION_MARKER = "find_package(Zephyr"
+# Modules hold many samples and tests, so results list only the first few candidates.
+SHOWN_CANDIDATES = 10
 
 
 @dataclass(frozen=True)

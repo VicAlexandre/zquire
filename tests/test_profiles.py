@@ -341,7 +341,14 @@ def test_single_candidate_becomes_the_application(root):
 
 
 @pytest.mark.parametrize(
-    ("apps", "listed"), [(("app1", "app2"), "app1, app2"), ((), "none found")], ids=["two", "none"]
+    ("apps", "listed"),
+    [
+        (("app1", "app2"), "Candidates: app1, app2."),
+        ((), "Candidates: none found."),
+        (tuple(f"app{n:02}" for n in range(10)), "app08, app09."),
+        (tuple(f"app{n:02}" for n in range(12)), "app09 and 2 more (see status all_candidates)."),
+    ],
+    ids=["two", "none", "at-cap", "over-cap"],
 )
 def test_no_single_candidate_needs_an_application(tmp_path, apps, listed):
     root = t3(tmp_path / "ws", *apps)

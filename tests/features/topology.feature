@@ -25,6 +25,15 @@ Feature: Workspace topology inference
     And the application candidates are "app1" and "app2"
     And no default application is set
 
+  @WS-10
+  Scenario: Many candidates are summarised
+    Given a T3 workspace whose projects contain 25 Zephyr apps
+    When the agent calls "status"
+    Then the application candidate count is 25
+    And 10 application candidates are listed
+    When the agent calls "status" with all_candidates true
+    Then 25 application candidates are listed
+
   @WS-08
   Scenario: Manifest cannot be loaded
     Given a workspace whose west.yml is invalid

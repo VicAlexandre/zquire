@@ -47,6 +47,7 @@ def test_status_reports_the_workspace(tmp_path):
         "topology": "T2",
         "topology_evidence": ["application holds 1 Zephyr application(s), e.g. application"],
         "application_candidates": ["application"],
+        "application_candidate_count": 1,
         "default_application": "application",
         "active_profile": None,
     }
@@ -67,6 +68,13 @@ def test_candidates_and_default_application(tmp_path, make, args, candidates, de
     workspace = status_of(make(tmp_path, *args))["workspace"]
     assert workspace["application_candidates"] == candidates
     assert workspace["default_application"] == default
+
+
+@pytest.mark.parametrize(("count", "listed"), [(10, 10), (11, 10)], ids=["at-cap", "over-cap"])
+def test_candidates_are_capped(tmp_path, count, listed):
+    workspace = status_of(t3(tmp_path, *(f"app{n:02}" for n in range(count))))["workspace"]
+    assert workspace["application_candidates"] == [f"app{n:02}" for n in range(listed)]
+    assert workspace["application_candidate_count"] == count
 
 
 def test_no_zephyr_gives_null_base_and_version(tmp_path):
