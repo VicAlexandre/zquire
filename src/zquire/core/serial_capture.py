@@ -106,6 +106,7 @@ class Capture:
                 request["cursor"],
                 request["limit"],
                 None if keep is None else (lambda entry: bool(keep.search(entry["text"]))),
+                request["context_lines"],
             )
         elif operation == "events":
             read = self.buffer.read(

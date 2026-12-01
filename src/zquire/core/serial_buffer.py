@@ -106,17 +106,37 @@ class Buffer:
             self._changed.notify_all()
             return entry
 
-    def read(self, cursor: int, limit: int, keep: Callable[[dict], bool] | None = None) -> dict:
+    def read(
+        self,
+        cursor: int,
+        limit: int,
+        keep: Callable[[dict], bool] | None = None,
+        context_lines: int = 0,
+    ) -> dict:
+        """Lines before a match may come from before the cursor, as grep -B shows them."""
         lines: list[dict] = []
         next_cursor = cursor
+        owed = 0
         with self._changed:
             truncated = cursor < self._dropped
-            for entry in self._after(cursor):
+            start = max(cursor - self._dropped, 0)
+            for index in range(start, len(self._entries)):
                 if len(lines) == limit:
                     break
+                entry = self._entries[index]
                 next_cursor = entry["cursor"]
                 if keep is None or keep(entry):
+                    shown = lines[-1]["cursor"] if lines else 0
+                    before = self._entries[max(index - context_lines, 0) : index]
+                    before = [e for e in before if e["cursor"] > shown]
+                    # The match itself must fit, so the lines nearest it are kept.
+                    room = limit - len(lines) - 1
+                    lines.extend(before[max(len(before) - room, 0) :])
                     lines.append(entry)
+                    owed = context_lines
+                elif owed:
+                    lines.append(entry)
+                    owed -= 1
         return {"lines": lines, "next_cursor": next_cursor, "truncated": truncated}
 
     def wait(

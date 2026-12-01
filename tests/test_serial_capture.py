@@ -41,7 +41,7 @@ def test_pump_buffers_received_lines(capture, device):
     until(lambda: capture.buffer.last_cursor() == 1)
     device.print(b"o \xff\r\n")
     until(lambda: capture.buffer.last_cursor() == 2)
-    lines = result(capture, op="read", cursor=0, limit=200, filter=None)["lines"]
+    lines = result(capture, op="read", cursor=0, limit=200, filter=None, context_lines=0)["lines"]
     assert [(e["kind"], e["text"], e["invalid_utf8"]) for e in lines] == [
         ("rx", "one", False),
         ("rx", "two �", True),
@@ -63,7 +63,7 @@ def test_info(capture, device):
 def test_read_with_filter_limit_and_cursor(capture, device):
     device.print("e1\nok\ne2\ne3\n")
     until(lambda: capture.buffer.last_cursor() == 4)
-    read = result(capture, op="read", cursor=1, limit=1, filter="^e")
+    read = result(capture, op="read", cursor=1, limit=1, filter="^e", context_lines=0)
     assert ([e["text"] for e in read["lines"]], read["next_cursor"]) == (["e2"], 3)
 
 
@@ -315,7 +315,7 @@ def test_buffer_capacity(device):
     try:
         device.print("a\nb\nc\n")
         until(lambda: capture.buffer.last_cursor() == 3)
-        read = result(capture, op="read", cursor=0, limit=200, filter=None)
+        read = result(capture, op="read", cursor=0, limit=200, filter=None, context_lines=0)
         assert ([e["text"] for e in read["lines"]], read["truncated"]) == (["b", "c"], True)
     finally:
         result(capture, op="close")

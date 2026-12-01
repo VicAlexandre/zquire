@@ -91,3 +91,10 @@ Feature: Serial capture
     When the agent calls "serial_write" with "kernel version", expect "Zephyr version" and timeout 1 s
     And the device prints nothing matching within 1 s
     Then the result is "timeout"
+
+  @SER-14
+  Scenario: Filtered read with context
+    Given the buffer holds "rcvd ch:1", "41 54 2b 43", "+CEREG: 5" and "OK"
+    When the agent calls "serial_read" with cursor 0, filter "\+CEREG" and context_lines 2
+    Then the lines "rcvd ch:1", "41 54 2b 43", "+CEREG: 5" and "OK" are returned
+    And the next cursor is 4

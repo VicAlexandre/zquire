@@ -172,6 +172,47 @@ def test_filter_matching_nothing():
     }
 
 
+@pytest.mark.parametrize(
+    ("cursor", "context_lines", "limit", "expected", "next_cursor"),
+    [
+        (0, 0, 200, ["m1", "m2"], 7),
+        (0, 1, 200, ["a", "m1", "b", "c", "m2", "d"], 7),
+        (0, 2, 200, ["a", "m1", "b", "c", "m2", "d", "e"], 7),
+        (0, 9, 200, ["a", "m1", "b", "c", "m2", "d", "e"], 7),
+        (2, 1, 200, ["c", "m2", "d"], 7),
+        (3, 2, 200, ["b", "c", "m2", "d", "e"], 7),
+        (0, 1, 3, ["a", "m1", "b"], 3),
+        (0, 1, 4, ["a", "m1", "b", "m2"], 5),
+        (0, 2, 1, ["m1"], 2),
+        (1, 2, 2, ["a", "m1"], 2),
+    ],
+    ids=[
+        "no-context",
+        "one",
+        "overlapping",
+        "beyond-the-buffer",
+        "from-a-cursor",
+        "before-reaches-behind-the-cursor",
+        "limit-cuts-after-context",
+        "limit-trims-before-context",
+        "limit-keeps-only-the-match",
+        "limit-keeps-nearest-before",
+    ],
+)
+def test_filter_with_context_lines(cursor, context_lines, limit, expected, next_cursor):
+    buffer = filled("a", "m1", "b", "c", "m2", "d", "e")
+    result = buffer.read(cursor, limit, containing("m"), context_lines)
+    assert (texts(result["lines"]), result["next_cursor"]) == (expected, next_cursor)
+
+
+def test_context_lines_stop_at_dropped_lines():
+    buffer = Buffer(capacity=3)
+    for text in ("a", "b", "c", "m"):
+        buffer.add("rx", text)
+    result = buffer.read(0, 200, containing("m"), 5)
+    assert (texts(result["lines"]), result["truncated"]) == (["b", "c", "m"], True)
+
+
 def test_wait_finds_a_line_already_captured_after_the_cursor():
     result = filled("old ready", "x", "new ready").wait(re.compile("ready"), 1, 5, 200)
     assert (result["status"], result["line"]["cursor"], result["next_cursor"]) == (

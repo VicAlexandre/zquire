@@ -183,9 +183,19 @@ def _open(
 
 
 def serial_read(
-    context: Context, cursor: int = 0, limit: int = DEFAULT_LIMIT, filter: str | None = None
+    context: Context,
+    cursor: int = 0,
+    limit: int = DEFAULT_LIMIT,
+    filter: str | None = None,
+    context_lines: int = 0,
 ) -> dict:
-    message = {"op": "read", "cursor": cursor, "limit": limit, "filter": filter}
+    message = {
+        "op": "read",
+        "cursor": cursor,
+        "limit": limit,
+        "filter": filter,
+        "context_lines": context_lines,
+    }
     if filter is not None:
         _compile(filter, "filter")
     return _request(context.workspace, message)
