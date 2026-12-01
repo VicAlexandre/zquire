@@ -74,7 +74,12 @@ _STATUS_OUTPUT = {
                 "zephyr_version": _STRING_OR_NULL,
                 "topology": {"enum": ["T1", "T2", "T3", "unknown"]},
                 "topology_evidence": {"type": "array", "items": {"type": "string"}},
-                "application_candidates": {"type": "array", "items": {"type": "string"}},
+                "application_candidates": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "description": "The first 10, unless all_candidates is true.",
+                },
+                "application_candidate_count": {"type": "integer"},
                 "default_application": _STRING_OR_NULL,
                 "active_profile": _STRING_OR_NULL,
             },
@@ -87,6 +92,7 @@ _STATUS_OUTPUT = {
                 "topology",
                 "topology_evidence",
                 "application_candidates",
+                "application_candidate_count",
                 "default_application",
                 "active_profile",
             ],
@@ -271,7 +277,16 @@ TOOLS = {
                 "Report zquire's version, the SDK version and the west workspace: root, "
                 "manifest, Zephyr base and version, topology and application candidates."
             ),
-            input_schema={"type": "object", "properties": {}, "additionalProperties": False},
+            input_schema={
+                "type": "object",
+                "properties": {
+                    "all_candidates": {
+                        "type": "boolean",
+                        "description": "List every application candidate, not just the first 10.",
+                    }
+                },
+                "additionalProperties": False,
+            },
             output_schema=_STATUS_OUTPUT,
             handler=status,
             needs_workspace=False,

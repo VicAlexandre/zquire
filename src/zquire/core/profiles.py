@@ -6,7 +6,7 @@ from zquire.adapters.store import prepare_state_dir, read_toml, write_toml
 from zquire.adapters.west import config_value
 from zquire.core import staleness
 from zquire.core.context import Context
-from zquire.core.topology import infer
+from zquire.core.topology import SHOWN_CANDIDATES, infer
 from zquire.core.workspace import Workspace
 from zquire.errors import ZquireError
 
@@ -101,7 +101,10 @@ def _default_application(workspace: Workspace) -> str:
     candidates = infer(workspace).candidates
     if len(candidates) == 1:
         return workspace.relative(candidates[0])
-    listed = ", ".join(workspace.relative(c) for c in candidates) or "none found"
+    listed = ", ".join(workspace.relative(c) for c in candidates[:SHOWN_CANDIDATES])
+    if len(candidates) > SHOWN_CANDIDATES:
+        listed += f" and {len(candidates) - SHOWN_CANDIDATES} more (see status all_candidates)"
+    listed = listed or "none found"
     raise ZquireError(
         "NO_APPLICATION",
         "No application given and no single default application.",

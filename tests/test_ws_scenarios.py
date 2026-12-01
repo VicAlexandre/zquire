@@ -67,6 +67,11 @@ def test_t3():
     pass
 
 
+@scenario("features/topology.feature", "Many candidates are summarised")
+def test_many_candidates():
+    pass
+
+
 @scenario("features/topology.feature", "Manifest cannot be loaded")
 def test_unknown():
     pass
@@ -145,6 +150,11 @@ def t3_manifest_repository(name):
 @given(parsers.parse('projects "{first}" and "{second}" each contain a Zephyr app'))
 def t3_workspace(root, first, second):
     t3(root, first, second)
+
+
+@given(parsers.parse("a T3 workspace whose projects contain {count:d} Zephyr apps"))
+def t3_many(root, count):
+    t3(root, *(f"app{n:02}" for n in range(count)))
 
 
 @given("a workspace whose west.yml is invalid")
@@ -230,6 +240,21 @@ def agent_calls(root, tool, arguments=None):
     if result.is_error:
         return {"error": json.loads(result.content[0].text)}
     return result.structured_content
+
+
+@when('the agent calls "status" with all_candidates true', target_fixture="result")
+def agent_calls_status_with_all(root):
+    return agent_calls(root, "status", {"all_candidates": True})
+
+
+@then(parsers.parse("the application candidate count is {count:d}"))
+def candidate_count_is(result, count):
+    assert result["workspace"]["application_candidate_count"] == count
+
+
+@then(parsers.parse("{count:d} application candidates are listed"))
+def candidates_listed(result, count):
+    assert len(result["workspace"]["application_candidates"]) == count
 
 
 @then(parsers.parse('the call fails with error "{code}"'))
