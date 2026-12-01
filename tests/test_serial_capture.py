@@ -109,6 +109,27 @@ def test_write(capture, device, ending):
     assert (entry["kind"], entry["text"]) == ("tx", "kernel version")
 
 
+def test_write_and_expect_skips_the_echo(capture, device):
+    timer = threading.Timer(0.1, device.print, ["at AT+CFUN?\r\n+CFUN: 1\r\nOK\r\n"])
+    timer.start()
+    written = result(
+        capture,
+        op="write",
+        text="at AT+CFUN?",
+        line_ending="\r\n",
+        expect="CFUN",
+        timeout=5,
+        limit=200,
+    )
+    timer.join()
+    assert (written["cursor"], written["status"], written["line"]["text"]) == (
+        1,
+        "matched",
+        "+CFUN: 1",
+    )
+    assert [line["text"] for line in written["lines"]] == ["at AT+CFUN?"]
+
+
 def test_close(capture):
     assert capture.handle({"op": "close"}) == {"ok": True, "result": {}}
     assert capture.closed.is_set()

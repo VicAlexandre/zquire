@@ -213,8 +213,24 @@ def serial_events(context: Context, cursor: int = 0, limit: int = DEFAULT_LIMIT)
     return _request(context.workspace, {"op": "events", "cursor": cursor, "limit": limit})
 
 
-def serial_write(context: Context, text: str, line_ending: str = "\r\n") -> dict:
-    return _request(context.workspace, {"op": "write", "text": text, "line_ending": line_ending})
+def serial_write(
+    context: Context,
+    text: str,
+    line_ending: str = "\r\n",
+    expect: str | None = None,
+    timeout_s: float | None = None,
+    limit: int = DEFAULT_LIMIT,
+) -> dict:
+    timeout_s = DEFAULT_WAIT_S if timeout_s is None else timeout_s
+    message = {
+        "op": "write",
+        "text": text,
+        "line_ending": line_ending,
+        "expect": None if expect is None else _compile(expect, "expect"),
+        "timeout": timeout_s,
+        "limit": limit,
+    }
+    return _request(context.workspace, message, timeout_s if expect is not None else 0)
 
 
 def serial_close(context: Context) -> dict:

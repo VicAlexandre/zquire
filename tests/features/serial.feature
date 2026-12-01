@@ -76,3 +76,18 @@ Feature: Serial capture
     Given a serial capture is open
     When the device prints a Zephyr fatal error dump
     Then "serial_events" returns a "fatal_error" event at that line
+
+  @SER-13
+  Scenario: Send a command and expect its reply
+    Given a serial capture is open on a shell that echoes input
+    When the agent calls "serial_write" with "modem at AT+CFUN?" and expect "\+CFUN:"
+    And the device echoes "modem at AT+CFUN?" then prints "+CFUN: 1" and "OK"
+    Then the result is the line "+CFUN: 1"
+    And the lines before it are returned without the matched line
+
+  @SER-13
+  Scenario: Expected reply never arrives
+    Given a serial capture is open
+    When the agent calls "serial_write" with "kernel version", expect "Zephyr version" and timeout 1 s
+    And the device prints nothing matching within 1 s
+    Then the result is "timeout"

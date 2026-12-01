@@ -179,7 +179,37 @@ def test_wait_finds_a_line_already_captured_after_the_cursor():
         3,
         3,
     )
-    assert result["lines"] == []
+    assert texts(result["lines"]) == ["x"]
+
+
+@pytest.mark.parametrize(
+    ("limit", "expected"), [(1, ["c"]), (2, ["b", "c"]), (3, ["a", "b", "c"]), (4, ["a", "b", "c"])]
+)
+def test_lines_before_a_match_are_the_last_ones(limit, expected):
+    result = filled("a", "b", "c", "ready").wait(re.compile("ready"), 0, 0, limit)
+    assert (texts(result["lines"]), result["next_cursor"]) == (expected, 4)
+
+
+@pytest.mark.parametrize(
+    ("lines", "matched"),
+    [
+        (["uart:~$ at AT+CFUN?", "+CFUN: 1"], 2),
+        (["at AT+CFUN?", "at AT+CFUN?"], 2),
+        (["+CFUN: 1"], 1),
+        (["AT+CFUN? at", "+CFUN: 1"], 1),
+    ],
+    ids=["echo-after-prompt", "second-echo-matches", "no-echo", "not-an-echo"],
+)
+def test_wait_skips_the_first_echo(lines, matched):
+    result = filled(*lines).wait(re.compile("CFUN"), 0, 0, 200, echo="at AT+CFUN?")
+    assert (result["status"], result["line"]["cursor"]) == ("matched", matched)
+
+
+def test_echo_only_skips_received_lines():
+    buffer = filled("CFUN", kind="tx")
+    buffer.add("rx", "CFUN")
+    result = buffer.wait(re.compile("CFUN"), 0, 0, 200, echo="CFUN")
+    assert result["status"] == "timeout"
 
 
 def test_wait_ignores_sent_text():

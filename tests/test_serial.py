@@ -277,6 +277,42 @@ def test_write_line_ending(capture, device):
     assert device.received(6, timeout=0.3) == b"help\n"
 
 
+def test_write_without_expect_does_not_wait(capture):
+    assert set(call(capture, "serial_write", text="help")) == {"cursor", "sent"}
+
+
+def test_write_and_expect(capture, device):
+    reply = "uart:~$ kernel version\r\nZephyr version 4.4.0\r\n"
+    timer = threading.Timer(0.2, device.print, [reply])
+    timer.start()
+    result = call(capture, "serial_write", text="kernel version", expect="version", timeout_s=5)
+    timer.join()
+    assert (result["status"], result["line"]["text"]) == ("matched", "Zephyr version 4.4.0")
+    assert [line["text"] for line in result["lines"]] == ["uart:~$ kernel version"]
+    assert result["next_cursor"] == result["line"]["cursor"] == result["cursor"] + 2
+
+
+def test_write_expect_default_timeout(capture, monkeypatch):
+    monkeypatch.setattr(serial, "DEFAULT_WAIT_S", 0.3)
+    started = time.monotonic()
+    assert call(capture, "serial_write", text="x", expect="never")["status"] == "timeout"
+    assert 0.3 <= time.monotonic() - started < 5
+
+
+def test_write_expect_longer_than_the_request_timeout(capture, device, monkeypatch):
+    monkeypatch.setattr(serial, "_REQUEST_TIMEOUT_S", 0.2)
+    timer = threading.Timer(0.5, device.print, ["ready\n"])
+    timer.start()
+    result = call(capture, "serial_write", text="go", expect="ready", timeout_s=1)
+    timer.join()
+    assert result["status"] == "matched"
+
+
+def test_write_rejects_an_invalid_expect_before_sending(capture, device):
+    assert fails(capture, "serial_write", text="x", expect="(").code == "INVALID_ARGUMENT"
+    assert device.received(1, timeout=0.2) == b""
+
+
 def test_write_to_a_port_that_disappeared(capture, device):
     device.hang_up()
     captured(lambda tool, **a: call(capture, tool, **a), 1)

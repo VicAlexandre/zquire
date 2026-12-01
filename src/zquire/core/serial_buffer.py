@@ -119,8 +119,17 @@ class Buffer:
                     lines.append(entry)
         return {"lines": lines, "next_cursor": next_cursor, "truncated": truncated}
 
-    def wait(self, pattern: re.Pattern, cursor: int, timeout: float, limit: int) -> dict:
-        """Wait for a received line matching pattern after cursor, or until timeout seconds."""
+    def wait(
+        self,
+        pattern: re.Pattern,
+        cursor: int,
+        timeout: float,
+        limit: int,
+        echo: str | None = None,
+    ) -> dict:
+        """Wait for a received line matching pattern after cursor, or until timeout seconds.
+        The first received line ending with echo, the device echoing what was sent, never
+        matches."""
         deadline = time.monotonic() + timeout
         seen: list[dict] = []
         position = cursor
@@ -130,11 +139,15 @@ class Buffer:
                 truncated = truncated or position < self._dropped
                 for entry in self._after(position):
                     position = entry["cursor"]
-                    if entry["kind"] == "rx" and pattern.search(entry["text"]):
+                    received = entry["kind"] == "rx"
+                    if received and echo is not None and entry["text"].endswith(echo):
+                        echo = None
+                    elif received and pattern.search(entry["text"]):
                         return {
                             "status": "matched",
                             "line": entry,
-                            "lines": [],
+                            # The lines nearest the match, as the cursor moves past it.
+                            "lines": seen[-limit:],
                             "next_cursor": position,
                             "truncated": truncated,
                         }
