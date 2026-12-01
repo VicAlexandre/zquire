@@ -39,6 +39,46 @@ def test_zephyr_base_is_none_when_the_manifest_fails_to_load(tmp_path):
     assert base_of(make_workspace(tmp_path, "app", files)) is None
 
 
+def test_zephyr_base_config_comes_first(tmp_path, monkeypatch):
+    root = t3(tmp_path / "ws")
+    other = make_workspace(tmp_path / "other", "zephyr", under("zephyr", zephyr_tree()))
+    monkeypatch.setenv("ZEPHYR_BASE", str(root / "zephyr"))
+    (root / ".west/config").write_text(
+        (root / ".west/config").read_text() + f"[zephyr]\nbase = {other / 'zephyr'}\n"
+    )
+    assert base_of(root) == other / "zephyr"
+
+
+def test_zephyr_base_config_is_relative_to_the_topdir(tmp_path):
+    root = make_workspace(
+        tmp_path, "app", {"app/west.yml": manifest(self_path="app"), **under("z", zephyr_tree())}
+    )
+    (root / ".west/config").write_text((root / ".west/config").read_text() + "[zephyr]\nbase = z\n")
+    assert base_of(root) == tmp_path / "z"
+
+
+def test_zephyr_base_environment_comes_before_the_project(tmp_path, monkeypatch):
+    root = t3(tmp_path / "ws")
+    other = tmp_path / "other"
+    for path, content in zephyr_tree().items():
+        (other / path).parent.mkdir(parents=True, exist_ok=True)
+        (other / path).write_text(content)
+    monkeypatch.setenv("ZEPHYR_BASE", str(other))
+    assert base_of(root) == other
+
+
+def test_zephyr_base_is_none_when_the_environment_is_not_a_zephyr_tree(tmp_path, monkeypatch):
+    root = t3(tmp_path / "ws")
+    monkeypatch.setenv("ZEPHYR_BASE", str(tmp_path))
+    assert base_of(root) is None
+
+
+def test_empty_zephyr_base_environment_is_ignored(tmp_path, monkeypatch):
+    root = t3(tmp_path / "ws")
+    monkeypatch.setenv("ZEPHYR_BASE", "")
+    assert base_of(root) == root / "zephyr"
+
+
 @pytest.mark.parametrize(
     ("version", "expected"),
     [((4, 4, 0, ""), "4.4.0"), ((4, 5, 0, "rc1"), "4.5.0-rc1"), ((10, 0, 12, ""), "10.0.12")],

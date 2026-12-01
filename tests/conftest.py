@@ -93,6 +93,7 @@ NEEDS_ARGUMENTS = {"twister"}
 
 @pytest.fixture(autouse=True)
 def isolated_west_config(tmp_path, monkeypatch):
+    monkeypatch.delenv("ZEPHYR_BASE", raising=False)
     for level in ("GLOBAL", "SYSTEM"):
         monkeypatch.setenv(f"WEST_CONFIG_{level}", str(tmp_path / f"west-{level.lower()}.cfg"))
 
