@@ -8,6 +8,14 @@ Feature: Workspace and project awareness
     And the result contains zephyr_version "4.4.0"
     And the result contains the manifest path
 
+  @WS-03
+  Scenario: Zephyr base from the environment
+    Given a T2 workspace whose "zephyr" project is reached only through an import
+    And ZEPHYR_BASE points at a Zephyr 4.4 tree
+    When the agent calls "status"
+    Then the result contains that Zephyr base
+    And the result contains zephyr_version "4.4.0"
+
   @WS-02
   Scenario: No workspace found
     Given zquire is started in a directory with no west workspace above it

@@ -5,7 +5,16 @@ import pytest
 from pytest_bdd import given, parsers, scenario, then, when
 
 from tests.conftest import call_mcp
-from tests.workspaces import make_workspace, query_build, t1, t2, t3
+from tests.workspaces import (
+    APPLICATION,
+    make_workspace,
+    query_build,
+    t1,
+    t2,
+    t3,
+    under,
+    zephyr_tree,
+)
 from zquire.adapters.west import read_manifest
 from zquire.core.context import Context
 from zquire.core.workspace import locate
@@ -15,6 +24,11 @@ from zquire.tools import TOOLS, invoke
 
 @scenario("features/workspace.feature", "Report workspace status")
 def test_report_workspace_status():
+    pass
+
+
+@scenario("features/workspace.feature", "Zephyr base from the environment")
+def test_zephyr_base_from_environment():
     pass
 
 
@@ -77,6 +91,34 @@ def no_workspace(root):
 @given("zquire is started inside a west workspace using Zephyr 4.4")
 def zephyr_4_4_workspace(root):
     t2(root)
+
+
+IMPORTING_MANIFEST = """manifest:
+  projects:
+    - name: sdk
+      url: https://example.com/sdk
+      revision: main
+      import: true
+  self:
+    path: application
+"""
+
+
+@given(parsers.parse('a T2 workspace whose "{name}" project is reached only through an import'))
+def zephyr_through_import(root, name):
+    files = {"application/west.yml": IMPORTING_MANIFEST, **under("application", APPLICATION)}
+    make_workspace(root, "application", files)
+    assert name not in read_manifest(root).projects
+
+
+@given("ZEPHYR_BASE points at a Zephyr 4.4 tree", target_fixture="base")
+def zephyr_base_environment(tmp_path, monkeypatch):
+    base = tmp_path / "elsewhere" / "zephyr"
+    for path, content in zephyr_tree().items():
+        (base / path).parent.mkdir(parents=True, exist_ok=True)
+        (base / path).write_text(content)
+    monkeypatch.setenv("ZEPHYR_BASE", str(base))
+    return base
 
 
 @given(parsers.parse('a workspace created with "west init" from zephyrproject-rtos/zephyr'))
@@ -203,6 +245,11 @@ def hint_mentions(result, text):
 @then("the result contains the workspace root")
 def contains_root(result, root):
     assert result["workspace"]["root"] == str(root)
+
+
+@then("the result contains that Zephyr base")
+def contains_zephyr_base(result, base):
+    assert result["workspace"]["zephyr_base"] == str(base)
 
 
 @then(parsers.parse('the result contains zephyr_version "{version}"'))
