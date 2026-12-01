@@ -130,6 +130,14 @@ class Capture:
             if failure is not None:
                 return {"ok": False, "error": failure}
             result = {"cursor": self.buffer.add("tx", request["text"])["cursor"], "sent": sent}
+            if request.get("expect") is not None:
+                result |= self.buffer.wait(
+                    re.compile(request["expect"]),
+                    result["cursor"],
+                    request["timeout"],
+                    request["limit"],
+                    echo=request["text"],
+                )
         elif operation == "release":
             self._idle.clear()
             self._released = True

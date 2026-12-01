@@ -45,6 +45,16 @@ def test_wait_times_out():
     pass
 
 
+@scenario(FEATURE, "Send a command and expect its reply")
+def test_send_a_command_and_expect_its_reply():
+    pass
+
+
+@scenario(FEATURE, "Expected reply never arrives")
+def test_expected_reply_never_arrives():
+    pass
+
+
 @scenario(FEATURE, "Send a shell command")
 def test_send_a_shell_command():
     pass
@@ -190,14 +200,48 @@ def agent_reads(call, outcome, cursor, filter):
 
 @when(parsers.parse('the agent calls "serial_wait" for "{pattern}" with timeout {timeout:d} s'))
 def agent_waits(outcome, pattern, timeout):
-    outcome["wait"] = {"pattern": pattern, "timeout_s": timeout}
+    outcome["wait"] = ("serial_wait", {"pattern": pattern, "timeout_s": timeout})
+
+
+@given("a serial capture is open on a shell that echoes input")
+def capture_open_on_a_shell(call, console):
+    call("serial_open", port=str(console))
+
+
+@when(
+    parsers.re(
+        r'the agent calls "serial_write" with "(?P<text>[^"]+)"(,| and) expect "(?P<expect>[^"]+)"'
+        r"( and timeout (?P<timeout>\d+) s)?$"
+    )
+)
+def agent_writes_and_expects(outcome, text, expect, timeout):
+    arguments = {"text": text, "expect": expect}
+    if timeout is not None:
+        arguments["timeout_s"] = int(timeout)
+    outcome["wait"] = ("serial_write", arguments)
+
+
+@when(parsers.parse('the device echoes "{echo}" then prints "{reply}" and "{after}"'))
+def device_echoes_and_replies(device, call, outcome, echo, reply, after):
+    printer = threading.Timer(0.2, device.print, [f"{echo}\r\n{reply}\r\n{after}\r\n"])
+    printer.start()
+    tool, arguments = outcome["wait"]
+    outcome["result"] = call(tool, **arguments)
+    outcome["echo"] = echo
+    printer.join()
+
+
+@then("the lines before it are returned without the matched line")
+def lines_before_the_match(outcome):
+    assert [line["text"] for line in outcome["result"]["lines"]] == [outcome["echo"]]
 
 
 @when(parsers.parse('the device prints "{text}" after {delay:d} s'))
 def device_prints_later(device, call, outcome, text, delay):
     printer = threading.Timer(delay, device.print, [f"{text}\r\n"])
     printer.start()
-    outcome["result"] = call("serial_wait", **outcome["wait"])
+    tool, arguments = outcome["wait"]
+    outcome["result"] = call(tool, **arguments)
     printer.join()
 
 
@@ -205,11 +249,12 @@ def device_prints_later(device, call, outcome, text, delay):
 def device_prints_nothing(device, call, outcome, delay):
     printer = threading.Timer(delay / 4, device.print, ["booting\r\n"])
     printer.start()
-    outcome["result"] = call("serial_wait", **outcome["wait"])
+    tool, arguments = outcome["wait"]
+    outcome["result"] = call(tool, **arguments)
     printer.join()
 
 
-@when(parsers.parse('the agent calls "serial_write" with "{text}"'))
+@when(parsers.re(r'the agent calls "serial_write" with "(?P<text>[^"]+)"$'))
 def agent_writes(call, outcome, text):
     outcome["text"] = text
     outcome["result"] = call("serial_write", text=text)

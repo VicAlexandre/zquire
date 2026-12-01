@@ -259,6 +259,15 @@ _SERIAL_LIMIT = {
     }
 }
 
+_SERIAL_TIMEOUT = {
+    "timeout_s": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 600,
+        "description": f"Default {DEFAULT_WAIT_S}.",
+    }
+}
+
 _SERIAL_CURSOR = {
     "cursor": {"type": "integer", "minimum": 0, "description": "Default 0."},
 }
@@ -266,6 +275,24 @@ _SERIAL_CURSOR = {
 _NEXT_CURSOR = {
     "type": "integer",
     "description": "Pass as cursor to continue after the lines returned.",
+}
+
+_SERIAL_WAIT_OUTPUT = {
+    "status": {
+        "enum": ["matched", "timeout", "closed"],
+        "description": "closed if serial_close was called while waiting.",
+    },
+    "line": {**_SERIAL_ENTRY, "type": ["object", "null"]},
+    "lines": {
+        "type": "array",
+        "items": _SERIAL_ENTRY,
+        "description": (
+            "Lines captured while waiting: on a match, the last ones before it; otherwise "
+            "the first ones, and next_cursor resumes after them."
+        ),
+    },
+    "next_cursor": _NEXT_CURSOR,
+    "truncated": _TRUNCATED,
 }
 
 TOOLS = {
@@ -862,12 +889,7 @@ TOOLS = {
             input_schema=_input(
                 {
                     "pattern": {"type": "string", "description": "Python regex to search for."},
-                    "timeout_s": {
-                        "type": "number",
-                        "minimum": 0,
-                        "maximum": 600,
-                        "description": f"Default {DEFAULT_WAIT_S}.",
-                    },
+                    **_SERIAL_TIMEOUT,
                     "cursor": {
                         "type": "integer",
                         "minimum": 0,
@@ -877,31 +899,26 @@ TOOLS = {
                 },
                 ["pattern"],
             ),
-            output_schema=_output(
-                {
-                    "status": {
-                        "enum": ["matched", "timeout", "closed"],
-                        "description": "closed if serial_close was called while waiting.",
-                    },
-                    "line": {**_SERIAL_ENTRY, "type": ["object", "null"]},
-                    "lines": {
-                        "type": "array",
-                        "items": _SERIAL_ENTRY,
-                        "description": "Lines captured while waiting, unless one matched.",
-                    },
-                    "next_cursor": _NEXT_CURSOR,
-                    "truncated": _TRUNCATED,
-                }
-            ),
+            output_schema=_output(_SERIAL_WAIT_OUTPUT),
             handler=serial_wait,
         ),
         Tool(
             name="serial_write",
-            description="Send text to the device, followed by a line ending, and record it.",
+            description=(
+                "Send text to the device, followed by a line ending, and record it. With "
+                "expect, then wait as serial_wait does for the reply, skipping the device's "
+                "echo of the text."
+            ),
             input_schema=_input(
                 {
                     "text": {"type": "string"},
                     "line_ending": {"type": "string", "description": "Default \\r\\n."},
+                    "expect": {
+                        "type": "string",
+                        "description": "Python regex the reply must match.",
+                    },
+                    **_SERIAL_TIMEOUT,
+                    **_SERIAL_LIMIT,
                 },
                 ["text"],
             ),
@@ -909,7 +926,9 @@ TOOLS = {
                 {
                     "cursor": {"type": "integer", "description": "Of the tx entry recorded."},
                     "sent": {"type": "string"},
-                }
+                    **_SERIAL_WAIT_OUTPUT,
+                },
+                optional=tuple(_SERIAL_WAIT_OUTPUT),
             ),
             handler=serial_write,
         ),
