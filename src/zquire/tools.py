@@ -247,7 +247,10 @@ _SERIAL_ENTRY = {
         },
         "event": {
             "enum": ["boot", "fatal_error", "assertion", "kernel_panic", None],
-            "description": "The Zephyr event a received line reports.",
+            "description": (
+                "What a received line reports: a boot banner, fatal error, assertion failure or "
+                "kernel panic. serial_events returns only these lines."
+            ),
         },
         "log": {
             "type": ["object", "null"],
@@ -268,7 +271,10 @@ _SERIAL_ENTRY = {
 
 _TRUNCATED = {
     "type": "boolean",
-    "description": "Whether lines after the cursor were dropped to keep the buffer bounded.",
+    "description": (
+        "Whether the buffer dropped lines after the cursor, to stay within buffer_lines, "
+        "before they were read. Reaching limit does not set it."
+    ),
 }
 
 _SERIAL_LIMIT = {
@@ -284,7 +290,10 @@ _SERIAL_TIMEOUT = {
         "type": "number",
         "minimum": 0,
         "maximum": 600,
-        "description": f"Default {DEFAULT_WAIT_S}.",
+        "description": (
+            f"Default {DEFAULT_WAIT_S}. MCP clients may move a call longer than about 2 minutes "
+            "to the background, so wait again from next_cursor instead of waiting longer."
+        ),
     }
 }
 
@@ -880,8 +889,10 @@ TOOLS = {
         Tool(
             name="serial_read",
             description=(
-                "Read captured lines after a cursor, optionally only those matching a regex. "
-                "The cursor still advances past lines the filter leaves out."
+                "Read captured lines after a cursor, optionally only those matching a regex or "
+                "a log level and module. The cursor still advances past lines the filters leave "
+                "out. A line's event tags boots and faults, and truncated means the buffer "
+                "dropped lines before you read them."
             ),
             input_schema=_input(
                 {
@@ -929,7 +940,9 @@ TOOLS = {
             name="serial_wait",
             description=(
                 "Wait for the device to print a line matching a regex after a cursor, or until "
-                "the timeout. On timeout, returns the lines captured meanwhile."
+                "the timeout, and return the lines captured meanwhile. Without a pattern, wait "
+                "out the timeout. To catch the reply to serial_write, pass the cursor it "
+                "returned, or use serial_write's expect."
             ),
             input_schema=_input(
                 {
@@ -944,7 +957,10 @@ TOOLS = {
                     "cursor": {
                         "type": "integer",
                         "minimum": 0,
-                        "description": "Default: the end of the buffer, so only new lines count.",
+                        "description": (
+                            "Default: the end of the buffer, so a line that arrived before the "
+                            "call is missed."
+                        ),
                     },
                     **_SERIAL_LIMIT,
                     **_LOG_FILTERS,
@@ -976,7 +992,13 @@ TOOLS = {
             ),
             output_schema=_output(
                 {
-                    "cursor": {"type": "integer", "description": "Of the tx entry recorded."},
+                    "cursor": {
+                        "type": "integer",
+                        "description": (
+                            "Of the tx entry recorded. Pass it to serial_wait to wait for "
+                            "the reply."
+                        ),
+                    },
                     "sent": {"type": "string"},
                     **_SERIAL_WAIT_OUTPUT,
                 },
