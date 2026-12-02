@@ -189,6 +189,8 @@ def serial_read(
     limit: int = DEFAULT_LIMIT,
     filter: str | None = None,
     context_lines: int = 0,
+    level: str | None = None,
+    module: str | None = None,
 ) -> dict:
     message = {
         "op": "read",
@@ -196,6 +198,8 @@ def serial_read(
         "limit": limit,
         "filter": filter,
         "context_lines": context_lines,
+        "level": level,
+        "module": module,
     }
     if filter is not None:
         _compile(filter, "filter")
@@ -208,6 +212,8 @@ def serial_wait(
     timeout_s: float | None = None,
     cursor: int | None = None,
     limit: int = DEFAULT_LIMIT,
+    level: str | None = None,
+    module: str | None = None,
 ) -> dict:
     timeout_s = DEFAULT_WAIT_S if timeout_s is None else timeout_s
     message = {
@@ -216,12 +222,21 @@ def serial_wait(
         "timeout": timeout_s,
         "cursor": cursor,
         "limit": limit,
+        "level": level,
+        "module": module,
     }
     return _request(context.workspace, message, timeout_s)
 
 
-def serial_events(context: Context, cursor: int = 0, limit: int = DEFAULT_LIMIT) -> dict:
-    return _request(context.workspace, {"op": "events", "cursor": cursor, "limit": limit})
+def serial_events(
+    context: Context,
+    cursor: int = 0,
+    limit: int = DEFAULT_LIMIT,
+    level: str | None = None,
+    module: str | None = None,
+) -> dict:
+    message = {"op": "events", "cursor": cursor, "limit": limit, "level": level, "module": module}
+    return _request(context.workspace, message)
 
 
 def serial_write(

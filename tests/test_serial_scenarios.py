@@ -71,6 +71,11 @@ def test_a_line_that_is_not_a_log_record():
     pass
 
 
+@scenario(FEATURE, "Read warnings and errors from one module")
+def test_read_warnings_and_errors_from_one_module():
+    pass
+
+
 @scenario(FEATURE, "Send a shell command")
 def test_send_a_shell_command():
     pass
@@ -225,6 +230,16 @@ def buffer_holds_lines(device, call, console, quoted):
     lines = re.findall(r'"([^"]+)"', quoted)
     device.print("".join(f"{line}\r\n" for line in lines))
     captured(call, len(lines))
+
+
+@when(
+    parsers.parse(
+        'the agent calls "serial_read" with cursor {cursor:d}, level "{level}" '
+        'and module "{module}"'
+    )
+)
+def agent_reads_with_log_filters(call, outcome, cursor, level, module):
+    outcome["result"] = call("serial_read", cursor=cursor, level=level, module=module)
 
 
 @when(
