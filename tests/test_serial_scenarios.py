@@ -61,6 +61,16 @@ def test_filtered_read_with_context():
     pass
 
 
+@scenario(FEATURE, "Parse a Zephyr log line")
+def test_parse_a_zephyr_log_line():
+    pass
+
+
+@scenario(FEATURE, "A line that is not a log record")
+def test_a_line_that_is_not_a_log_record():
+    pass
+
+
 @scenario(FEATURE, "Send a shell command")
 def test_send_a_shell_command():
     pass
@@ -185,6 +195,23 @@ def device_prints_escapes(device, call, outcome, text):
     device.print(text.replace("\\e", "\x1b") + "\r\n")
     captured(call, 1)
     outcome["line"] = call("serial_read")["lines"][0]
+
+
+@when(parsers.re(r'the device prints "(?P<text>[^"\\]*)"$'))
+def device_prints(device, call, outcome, text):
+    device.print(text + "\r\n")
+    captured(call, 1)
+    outcome["line"] = call("serial_read")["lines"][0]
+
+
+@then(parsers.parse('the line\'s log has time "{time}", level "{level}" and module "{module}"'))
+def log_fields(outcome, time, level, module):
+    assert outcome["line"]["log"] == {"time": time, "level": level, "module": module}
+
+
+@then("the line's log is null")
+def no_log(outcome):
+    assert outcome["line"]["log"] is None
 
 
 @then(parsers.parse('the line is stored as "{text}"'))

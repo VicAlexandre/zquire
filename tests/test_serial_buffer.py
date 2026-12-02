@@ -5,7 +5,15 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from zquire.core.serial_buffer import DEFAULT_CAPACITY, Buffer, Lines, decode, event, render
+from zquire.core.serial_buffer import (
+    DEFAULT_CAPACITY,
+    Buffer,
+    Lines,
+    decode,
+    event,
+    log,
+    render,
+)
 
 
 @pytest.mark.parametrize(
@@ -124,6 +132,7 @@ def test_entry():
         "text": "hi",
         "invalid_utf8": False,
         "event": None,
+        "log": None,
     }
     captured = datetime.fromisoformat(entry["time"])
     assert captured.utcoffset() == timedelta(0)
@@ -351,6 +360,45 @@ def test_events(text, expected):
 @pytest.mark.parametrize("kind", ["tx", "flash", "disconnected"])
 def test_only_received_lines_have_events(kind):
     assert Buffer().add(kind, "*** Booting Zephyr OS build v4.4.0 ***")["event"] is None
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("[00:00:01.234,567] <wrn> zlet_mqtt: up", ("00:00:01.234,567", "wrn", "zlet_mqtt")),
+        ("[00000123] <err> os: fault", ("00000123", "err", "os")),
+        ("<inf> main: up", (None, "inf", "main")),
+        ("<dbg> modem_cmux: rcvd ch:1", (None, "dbg", "modem_cmux")),
+        ("[00:00:00.010,000]   <err> os:   MPU FAULT", ("00:00:00.010,000", "err", "os")),
+        ("uart:~$ kernel version", None),
+        ("<inf> no colon", None),
+        ("<warn> main: x", None),
+        ("x <inf> main: y", None),
+        ("[unclosed <inf> main: y", None),
+    ],
+    ids=[
+        "formatted-time",
+        "raw-time",
+        "no-time",
+        "colon-in-message",
+        "extra-spaces",
+        "not-a-log-line",
+        "no-module-colon",
+        "unknown-level",
+        "prefix-not-at-start",
+        "unclosed-time",
+    ],
+)
+def test_log_prefix(text, expected):
+    keys = ("time", "level", "module")
+    fields = None if expected is None else dict(zip(keys, expected, strict=True))
+    assert log(text) == fields
+    assert Buffer().add("rx", text)["log"] == fields
+
+
+@pytest.mark.parametrize("kind", ["tx", "flash", "disconnected"])
+def test_only_received_lines_have_a_log(kind):
+    assert Buffer().add(kind, "<inf> main: up")["log"] is None
 
 
 def capped(count, capacity):

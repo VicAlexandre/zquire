@@ -98,3 +98,15 @@ Feature: Serial capture
     When the agent calls "serial_read" with cursor 0, filter "\+CEREG" and context_lines 2
     Then the lines "rcvd ch:1", "41 54 2b 43", "+CEREG: 5" and "OK" are returned
     And the next cursor is 4
+
+  @SER-15
+  Scenario: Parse a Zephyr log line
+    Given a serial capture is open
+    When the device prints "[00:00:01.234,567] <wrn> zlet_aws_mqtt: reconnecting"
+    Then the line's log has time "00:00:01.234,567", level "wrn" and module "zlet_aws_mqtt"
+
+  @SER-15
+  Scenario: A line that is not a log record
+    Given a serial capture is open
+    When the device prints "uart:~$ kernel version"
+    Then the line's log is null
