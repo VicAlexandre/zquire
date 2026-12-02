@@ -9,7 +9,7 @@ WS-01 locates the west workspace when zquire starts, from the working directory 
 - The CLI (and through it `west zquire` and `zquire serve`) locates the workspace once and builds a `Context` holding it, or `None`.
 - Handlers take the context as their first argument: `handler(context, **arguments)`.
 - `Tool.needs_workspace` defaults to true. `invoke` raises `NO_WORKSPACE` for such a tool when the context has no workspace, before validating arguments. Only `status` sets it to false.
-- West is reached only through `zquire.adapters.west`. It reads the manifest with `ImportFlag.IGNORE_PROJECTS`, so it sees only the projects the workspace's own manifest declares and never runs git.
+- Only `zquire.adapters.west` talks to west. It reads the manifest with `ImportFlag.IGNORE_PROJECTS`, so it sees only the projects the workspace's own manifest declares and never runs git.
 
 ## Consequences
 

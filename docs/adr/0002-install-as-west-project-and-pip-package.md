@@ -8,7 +8,7 @@ NFR-08 requires installing zquire as a west project run with `west zquire`, and 
 
 - Source lives in `src/zquire`. `pyproject.toml` exposes `zquire = "zquire.cli:main"`.
 - `scripts/west-commands.yml` registers `west zquire`. `scripts/west_commands/zquire_cmd.py` puts the checkout's `src/` first on `sys.path` and delegates to `zquire.cli`, so a west checkout runs without installing zquire itself.
-- Runtime dependencies are listed once, in `scripts/requirements.txt`. `pyproject.toml` reads them from there, and `zephyr/module.yml` points `west packages pip` at the same file.
+- `scripts/requirements.txt` lists the runtime dependencies, once. `pyproject.toml` reads them from there, and `zephyr/module.yml` points `west packages pip` at the same file.
 
 ## Consequences
 

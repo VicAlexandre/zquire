@@ -7,7 +7,7 @@ SER-01 asks `serial_open` to start capturing a port into a buffer, which `serial
 ## Decision
 
 - `serial_open` starts a capture process, `python -m zquire.core.serial_capture`, in a new session so it outlives whatever started it. It opens the port with pyserial (exclusively), reports success or the open error on its stdout, then keeps reading lines into an in-memory buffer until `serial_close`. Its stderr goes to `.zquire/logs/serial.log`.
-- There is at most one capture per workspace. The serial tools reach it through a Unix socket named after a hash of the workspace root, in the system's temporary directory, as socket paths are limited to about 100 bytes. Each request and reply is one line of JSON. If nothing answers on the socket, there is no capture (`NO_CAPTURE`), and a socket left behind by a killed process is replaced.
+- There is at most one capture per workspace. The serial tools reach it through a Unix socket named after a hash of the workspace root, in the system's temporary directory, as socket paths are limited to about 100 bytes. Each request and reply is one line of JSON. If nothing answers on the socket, there is no capture (`NO_CAPTURE`), and `serial_open` replaces a socket that a killed process left behind.
 - Cursors number the buffer's entries from 1. Received lines and sent text (`tx`) are entries alike. A read returns entries after a cursor. A wait matches only received lines and, by default, only those after the end of the buffer when it was called.
 - `serial_open` with no port picks the only USB serial port (one with a USB vendor ID), and fails with `PORT_AMBIGUOUS` when there are several. Calling it again while a capture is open returns that capture, unless the port or baud rate differs (`CAPTURE_OPEN`).
 
@@ -19,4 +19,4 @@ SER-01 asks `serial_open` to start capturing a port into a buffer, which `serial
 
 ## Consequences
 
-A capture keeps running after the agent or the MCP server exits, until `serial_close` is called or the process is killed. The buffer is lost with the process. Flash, Twister and later tools can ask the capture to release and reopen its port over the same socket. A wait holds its tool call, and over MCP the server, until it matches or times out, as long builds and flashes already do. Coverage does not measure the capture process's `main`, though every tool test runs it.
+A capture keeps running after the agent or the MCP server exits, until something calls `serial_close` or kills the process. The buffer is lost with the process. Flash, Twister and later tools can ask the capture to release and reopen its port over the same socket. A wait holds its tool call, and over MCP the server, until it matches or times out, as long builds and flashes already do. Coverage does not measure the capture process's `main`, though every tool test runs it.

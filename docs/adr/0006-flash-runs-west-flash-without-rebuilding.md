@@ -8,8 +8,8 @@ FLS-01 asks `flash` to run `west flash` for a profile, and BLD-18 says activatin
 
 - `core/flash` runs `west -v flash --no-rebuild -d <build_dir> [-r <runner>]` through `adapters/west.run_west`, the same way as `build` (ADR 0004), logging to `.zquire/logs/<profile>-flash.log`. `--no-rebuild` needs Zephyr 4.3 or later, which NFR-12's 4.4 floor covers.
 - It refuses with `NOT_FLASHABLE`, before running west, when the runner is an emulator: the `runner` argument, or else the build's `flash-runner` in `zephyr/runners.yaml`.
-- It flashes only a profile whose state records a successful build and whose build directory still exists. Otherwise it fails with `NO_BUILD` before running west. Staleness is judged against that successful build, which gives a `stale_build` warning, or `STALE_BUILD` with `require_fresh`.
-- A failed flash becomes `NO_DEVICE` when its log contains a known no-device message. The first matching line is quoted in the error. Every other failure is a result with status `failure` and the last 30 lines of the log. The runner used is read from west's `using runner` line.
+- It flashes only a profile whose state records a successful build and whose build directory still exists. Otherwise it fails with `NO_BUILD` before running west. zquire judges staleness against that successful build, which gives a `stale_build` warning, or `STALE_BUILD` with `require_fresh`.
+- A failed flash becomes `NO_DEVICE` when its log contains a known no-device message. The error quotes the first matching line. Every other failure is a result with status `failure` and the last 30 lines of the log. zquire reads the runner from west's `using runner` line.
 - The known messages are recorded output from OpenOCD with an ST-Link and from J-Link Commander, plus the message Zephyr's own Nordic runners raise.
 
 ## Alternatives
@@ -21,4 +21,4 @@ FLS-01 asks `flash` to run `west flash` for a profile, and BLD-18 says activatin
 
 ## Consequences
 
-Runners whose no-device message is not in the list report a plain `failure` with the excerpt, which still shows the message. New messages are added from recorded logs. Verbose output makes the log longer, but the result carries only its last 30 lines. Flashing holds the tool call until west finishes, with no progress reporting or cancellation.
+Runners whose no-device message is not in the list report a plain `failure` with the excerpt, which still shows the message. New messages come from recorded logs. Verbose output makes the log longer, but the result carries only its last 30 lines. Flashing holds the tool call until west finishes, with no progress reporting or cancellation.
