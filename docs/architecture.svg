@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="860" viewBox="0 0 1400 860" font-family="Inter, 'Noto Sans', 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title>zquire architecture</title>
+  <defs>
+    <marker id="head" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5f7a87"/>
+    </marker>
+  </defs>
+
+  <!-- Front ends -->
+  <rect x="300" y="20" width="240" height="200" rx="12" fill="#12126b"/>
+  <text x="420" y="112" fill="#fff" font-size="30" font-weight="700" text-anchor="middle">AI agent</text>
+  <text x="420" y="148" fill="#c9c9f2" font-size="18" text-anchor="middle">MCP</text>
+  <rect x="640" y="20" width="240" height="200" rx="12" fill="#9a4507"/>
+  <text x="760" y="112" fill="#fff" font-size="30" font-weight="700" text-anchor="middle">Developer</text>
+  <text x="760" y="148" fill="#f6d9c2" font-size="18" text-anchor="middle">CLI</text>
+  <rect x="980" y="20" width="240" height="200" rx="12" fill="#b3b3b3"/>
+  <text x="1100" y="112" fill="#fff" font-size="30" font-weight="700" text-anchor="middle">west zquire</text>
+  <text x="1100" y="148" fill="#fff" font-size="18" text-anchor="middle">west extension</text>
+
+  <!-- zquire and its tools -->
+  <rect x="10" y="320" width="1380" height="140" rx="12" fill="#6c2fd0"/>
+  <text x="40" y="406" fill="#fff" font-size="44" font-weight="800">zquire</text>
+  <g fill="#3b8ef0">
+    <rect x="215" y="352" width="170" height="80" rx="6"/>
+    <rect x="407" y="352" width="170" height="80" rx="6"/>
+    <rect x="599" y="352" width="170" height="80" rx="6"/>
+    <rect x="791" y="352" width="170" height="80" rx="6"/>
+    <rect x="983" y="352" width="170" height="80" rx="6"/>
+    <rect x="1175" y="352" width="170" height="80" rx="6"/>
+  </g>
+  <g fill="#fff" font-size="20" text-anchor="middle">
+    <text x="300" y="386">status, profiles</text>
+    <text x="300" y="412">queries</text>
+    <text x="492" y="399">build</text>
+    <text x="684" y="399">flash</text>
+    <text x="876" y="399">serial_*</text>
+    <text x="1068" y="399">twister</text>
+    <text x="1260" y="399">runtime_stats</text>
+  </g>
+
+  <!-- What each tool runs -->
+  <g fill="#e6e6e6">
+    <rect x="210" y="530" width="180" height="170" rx="8"/>
+    <rect x="402" y="530" width="180" height="170" rx="8"/>
+    <rect x="594" y="530" width="180" height="170" rx="8"/>
+    <rect x="786" y="530" width="180" height="170" rx="8"/>
+    <rect x="978" y="530" width="180" height="170" rx="8"/>
+    <rect x="1170" y="530" width="180" height="170" rx="8"/>
+  </g>
+  <g fill="#1a1a1a" font-size="20" font-weight="700" text-anchor="middle">
+    <text x="300" y="588">Workspace</text>
+    <text x="492" y="588">west build</text>
+    <text x="684" y="588">west flash</text>
+    <text x="876" y="588">Capture process</text>
+    <text x="1068" y="588">west twister</text>
+    <text x="1260" y="588">west zview</text>
+  </g>
+  <g fill="#1a1a1a" font-size="17" text-anchor="middle">
+    <text x="300" y="632">west.yml, .zquire/,</text>
+    <text x="300" y="656">build directory</text>
+    <text x="492" y="632">CMake, ninja,</text>
+    <text x="492" y="656">compiler, linker</text>
+    <text x="684" y="632">runner and</text>
+    <text x="684" y="656">debug probe</text>
+    <text x="876" y="632">pyserial behind</text>
+    <text x="876" y="656">a Unix socket</text>
+    <text x="1068" y="632">Twister and its</text>
+    <text x="1068" y="656">JSON report</text>
+    <text x="1260" y="632">one-shot dump</text>
+    <text x="1260" y="656">over the probe</text>
+  </g>
+
+  <!-- Hardware -->
+  <rect x="594" y="760" width="756" height="80" rx="8" fill="#3a3a3a"/>
+  <text x="972" y="809" fill="#fff" font-size="26" font-weight="700" text-anchor="middle">Zephyr board</text>
+
+  <g stroke="#5f7a87" stroke-width="4" fill="none" marker-end="url(#head)">
+    <!-- Front ends call zquire and get results back. -->
+    <path d="M390,220 V312"/><path d="M450,320 V228"/>
+    <path d="M730,220 V312"/><path d="M790,320 V228"/>
+    <path d="M1070,220 V312"/><path d="M1130,320 V228"/>
+    <!-- Each tool runs its program and reads what it returns. -->
+    <path d="M270,432 V522"/><path d="M330,530 V440"/>
+    <path d="M462,432 V522"/><path d="M522,530 V440"/>
+    <path d="M654,432 V522"/><path d="M714,530 V440"/>
+    <path d="M846,432 V522"/><path d="M906,530 V440"/>
+    <path d="M1038,432 V522"/><path d="M1098,530 V440"/>
+    <path d="M1230,432 V522"/><path d="M1290,530 V440"/>
+    <!-- The programs that reach the board. -->
+    <path d="M684,700 V752"/>
+    <path d="M846,700 V752"/><path d="M906,760 V708"/>
+    <path d="M1038,700 V752"/><path d="M1098,760 V708"/>
+    <path d="M1260,760 V708"/>
+  </g>
+</svg>
