@@ -125,3 +125,9 @@ Feature: Serial capture
     And the device prints "tick 1" and "tick 2" meanwhile
     Then the result is "elapsed" after 1 s
     And the lines "tick 1" and "tick 2" are returned
+
+  @SER-15
+  Scenario: Parse a log line with a custom timestamp
+    Given a serial capture is open
+    When the device prints "2026-12-02T03:34:05.016Z <err> leica_bq27z746: no reply"
+    Then the line's log has time "2026-12-02T03:34:05.016Z", level "err" and module "leica_bq27z746"

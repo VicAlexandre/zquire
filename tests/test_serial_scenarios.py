@@ -66,6 +66,11 @@ def test_parse_a_zephyr_log_line():
     pass
 
 
+@scenario(FEATURE, "Parse a log line with a custom timestamp")
+def test_parse_a_log_line_with_a_custom_timestamp():
+    pass
+
+
 @scenario(FEATURE, "A line that is not a log record")
 def test_a_line_that_is_not_a_log_record():
     pass
