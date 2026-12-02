@@ -7,7 +7,7 @@ zquire gives an AI agent an edit → build → flash → observe → test loop f
 ## What your agent gets
 
 - **Builds it can act on.** `build` runs `west build` and returns each diagnostic with its category, file, line and a hint, plus flash and RAM usage per region. The full log stays on disk for when the agent needs more.
-- **A console that stays open.** `serial_open` starts a capture that keeps reading between calls, survives a flash or an unplugged board, and tags boots, asserts and fatal errors. `serial_write` can send a shell command and wait for its reply.
+- **A console that stays open.** `serial_open` starts a capture that keeps reading between calls, survives a flash or an unplugged board, and tags boots, asserts and fatal errors. Each Zephyr log line carries its level and module, so the agent asks for `level: wrn` from one module instead of writing a regex. `serial_write` can send a shell command and wait for its reply.
 - **Test results with their cause.** `twister` returns failed cases with their own output, and reports a build failure the same way `build` does.
 - **A view of the running firmware.** `runtime_stats` uses ZView to read each thread's stack watermark and CPU share, and each heap's usage, through the debug probe.
 - **Build profiles.** A named profile holds the application, board, Kconfig fragments, overlays, snippets, shields and console port, so the agent switches targets without retyping them, and learns when a build is stale.
