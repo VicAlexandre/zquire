@@ -40,7 +40,8 @@ def _describe(workspace: Workspace, all_candidates: bool) -> dict:
 
 
 def _warnings(workspace: Workspace) -> list[dict]:
-    if not (workspace.root / ".git").exists():
+    is_manifest_repository = workspace.manifest.repository.resolve() == workspace.root.resolve()
+    if is_manifest_repository or not (workspace.root / ".git").exists():
         return []
     return [
         {

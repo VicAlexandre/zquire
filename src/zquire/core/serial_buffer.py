@@ -72,16 +72,22 @@ def event(text: str) -> str | None:
     return next((name for name, pattern in _EVENTS if pattern.search(text)), None)
 
 
-# Zephyr's log output: an optional [time], then <level> module: message.
+# Zephyr's log output: an optional time, then <level> module: message. Zephyr brackets the
+# time, and a custom timestamp format may print it bare, as words that start with a digit.
 _LOG = re.compile(
-    r"(?:\[(?P<time>[^\]]*)\]\s+)?<(?P<level>err|wrn|inf|dbg)>\s+(?P<module>[^\s:]+):"
+    r"(?:\[(?P<bracketed>[^\]]*)\]\s+|(?P<bare>(?:\d\S*\s+)+))?"
+    r"<(?P<level>err|wrn|inf|dbg)>\s+(?P<module>[^\s:]+):"
 )
 LEVELS = ("err", "wrn", "inf", "dbg")
 
 
 def log(text: str) -> dict | None:
     found = _LOG.match(text)
-    return None if found is None else found.groupdict()
+    if found is None:
+        return None
+    bare = found["bare"] and found["bare"].rstrip()
+    time = found["bracketed"] if found["bracketed"] is not None else bare
+    return {"time": time, "level": found["level"], "module": found["module"]}
 
 
 def log_filter(level: str | None, module: str | None) -> Callable[[dict], bool] | None:
