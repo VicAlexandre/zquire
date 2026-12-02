@@ -84,6 +84,22 @@ def log(text: str) -> dict | None:
     return None if found is None else found.groupdict()
 
 
+def log_filter(level: str | None, module: str | None) -> Callable[[dict], bool] | None:
+    if level is None and module is None:
+        return None
+    severity = LEVELS.index(level) if level is not None else len(LEVELS)
+
+    def keep(entry: dict) -> bool:
+        fields = entry["log"]
+        return (
+            fields is not None
+            and LEVELS.index(fields["level"]) <= severity
+            and module in (None, fields["module"])
+        )
+
+    return keep
+
+
 class Buffer:
     """Captured entries, each numbered by a cursor that starts at 1."""
 
@@ -159,6 +175,7 @@ class Buffer:
         timeout: float,
         limit: int,
         echo: str | None = None,
+        keep: Callable[[dict], bool] | None = None,
     ) -> dict:
         """Wait for a received line matching pattern after cursor, or until timeout seconds.
         The first received line ending with echo, the device echoing what was sent, never
@@ -175,6 +192,10 @@ class Buffer:
                     received = entry["kind"] == "rx"
                     if received and echo is not None and entry["text"].endswith(echo):
                         echo = None
+                        if keep is not None and not keep(entry):
+                            continue
+                    elif keep is not None and not keep(entry):
+                        continue
                     elif received and pattern.search(entry["text"]):
                         return {
                             "status": "matched",

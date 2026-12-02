@@ -12,6 +12,7 @@ from zquire.core.serial_buffer import (
     decode,
     event,
     log,
+    log_filter,
     render,
 )
 
@@ -470,3 +471,67 @@ def test_events_read_through_a_filter():
     buffer = filled("boot", "*** Booting Zephyr OS ***", "x", "ASSERTION FAIL [a] @ c:1")
     result = buffer.read(0, 200, lambda entry: entry["event"] is not None)
     assert [e["cursor"] for e in result["lines"]] == [2, 4]
+
+
+LOG_LINES = [
+    "<err> mqtt: lost",
+    "<inf> mqtt: up",
+    "<wrn> mqtt: slow",
+    "<err> net: down",
+    "plain text",
+]
+
+
+@pytest.mark.parametrize(
+    ("level", "module", "expected"),
+    [
+        ("err", None, ["<err> mqtt: lost", "<err> net: down"]),
+        ("wrn", None, ["<err> mqtt: lost", "<wrn> mqtt: slow", "<err> net: down"]),
+        ("dbg", None, LOG_LINES[:4]),
+        (None, "mqtt", LOG_LINES[:3]),
+        ("wrn", "mqtt", ["<err> mqtt: lost", "<wrn> mqtt: slow"]),
+        (None, "missing", []),
+    ],
+    ids=["errors", "warnings-and-worse", "every-level", "module", "both", "unknown-module"],
+)
+def test_log_filter(level, module, expected):
+    result = filled(*LOG_LINES).read(0, 200, log_filter(level, module))
+    assert (texts(result["lines"]), result["next_cursor"]) == (expected, 5)
+
+
+def test_no_log_filter():
+    assert log_filter(None, None) is None
+
+
+def test_log_filter_leaves_out_sent_text():
+    buffer = filled("<err> mqtt: lost", kind="tx")
+    assert buffer.read(0, 200, log_filter("dbg", None))["lines"] == []
+
+
+def test_wait_considers_only_kept_lines():
+    buffer = filled("<inf> mqtt: ready", "<wrn> net: ready", "<err> mqtt: ready")
+    result = buffer.wait(re.compile("ready"), 0, 0, 200, keep=log_filter("wrn", "mqtt"))
+    assert (result["status"], result["line"]["cursor"], result["lines"]) == ("matched", 3, [])
+
+
+def test_wait_timeout_returns_only_kept_lines():
+    buffer = filled("<inf> mqtt: a", "<wrn> mqtt: b", "plain")
+    result = buffer.wait(re.compile("never"), 0, 0, 200, keep=log_filter("wrn", None))
+    assert (texts(result["lines"]), result["next_cursor"]) == (["<wrn> mqtt: b"], 3)
+
+
+@pytest.mark.parametrize(
+    ("echo_kept", "expected"),
+    [(False, []), (True, ["<inf> sh: at"])],
+    ids=["echo-filtered-out", "echo-kept"],
+)
+def test_echo_is_recognised_before_filtering(echo_kept, expected):
+    echo = "<inf> sh: at" if echo_kept else "at"
+    buffer = filled(echo, "<inf> sh: at")
+    keep = log_filter("inf", None)
+    result = buffer.wait(re.compile("at"), 0, 0, 200, echo=echo, keep=keep)
+    assert (result["status"], result["line"]["cursor"], texts(result["lines"])) == (
+        "matched",
+        2,
+        expected,
+    )

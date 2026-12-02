@@ -288,6 +288,14 @@ _SERIAL_TIMEOUT = {
     }
 }
 
+_LOG_FILTERS = {
+    "level": {
+        "enum": ["err", "wrn", "inf", "dbg"],
+        "description": "Only log lines at this level or more severe.",
+    },
+    "module": {"type": "string", "description": "Only log lines from this log module."},
+}
+
 _SERIAL_CURSOR = {
     "cursor": {"type": "integer", "minimum": 0, "description": "Default 0."},
 }
@@ -885,6 +893,7 @@ TOOLS = {
                             "match, as grep -C does. Default 0."
                         ),
                     },
+                    **_LOG_FILTERS,
                 },
                 [],
             ),
@@ -903,7 +912,7 @@ TOOLS = {
                 "Return the captured lines tagged with a Zephyr event after a cursor: boot "
                 "banners, fatal errors, assertion failures and kernel panics."
             ),
-            input_schema=_input({**_SERIAL_CURSOR, **_SERIAL_LIMIT}, []),
+            input_schema=_input({**_SERIAL_CURSOR, **_SERIAL_LIMIT, **_LOG_FILTERS}, []),
             output_schema=_output(
                 {
                     "events": {"type": "array", "items": _SERIAL_ENTRY},
@@ -929,6 +938,7 @@ TOOLS = {
                         "description": "Default: the end of the buffer, so only new lines count.",
                     },
                     **_SERIAL_LIMIT,
+                    **_LOG_FILTERS,
                 },
                 ["pattern"],
             ),

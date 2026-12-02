@@ -6,15 +6,28 @@ import os
 import re
 import sys
 import threading
+from collections.abc import Callable
 from pathlib import Path
 
 import serial
 
 from zquire.adapters import ipc, serial_port
-from zquire.core.serial_buffer import Buffer, Lines, decode
+from zquire.core.serial_buffer import Buffer, Lines, decode, log_filter
 
 REOPEN_INTERVAL_S = 0.2
 _RELEASE_TIMEOUT_S = 5
+
+
+def _log_filter(request: dict) -> Callable[[dict], bool] | None:
+    return log_filter(request.get("level"), request.get("module"))
+
+
+def _both(
+    first: Callable[[dict], bool] | None, second: Callable[[dict], bool] | None
+) -> Callable[[dict], bool] | None:
+    if first is None or second is None:
+        return first or second
+    return lambda entry: first(entry) and second(entry)
 
 
 class Capture:
@@ -101,16 +114,21 @@ class Capture:
             }
         elif operation == "read":
             pattern = request.get("filter")
-            keep = None if pattern is None else re.compile(pattern)
+            searched = None if pattern is None else re.compile(pattern)
             result = self.buffer.read(
                 request["cursor"],
                 request["limit"],
-                None if keep is None else (lambda entry: bool(keep.search(entry["text"]))),
+                _both(
+                    None if searched is None else (lambda e: bool(searched.search(e["text"]))),
+                    _log_filter(request),
+                ),
                 request["context_lines"],
             )
         elif operation == "events":
             read = self.buffer.read(
-                request["cursor"], request["limit"], lambda entry: entry["event"] is not None
+                request["cursor"],
+                request["limit"],
+                _both(lambda entry: entry["event"] is not None, _log_filter(request)),
             )
             result = {
                 "events": read["lines"],
@@ -124,6 +142,7 @@ class Capture:
                 self.buffer.last_cursor() if cursor is None else cursor,
                 request["timeout"],
                 request["limit"],
+                keep=_log_filter(request),
             )
         elif operation == "write":
             sent = request["text"] + request["line_ending"]

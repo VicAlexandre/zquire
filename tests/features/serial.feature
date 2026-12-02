@@ -110,3 +110,10 @@ Feature: Serial capture
     Given a serial capture is open
     When the device prints "uart:~$ kernel version"
     Then the line's log is null
+
+  @SER-16
+  Scenario: Read warnings and errors from one module
+    Given the buffer holds "<err> mqtt: lost", "<inf> mqtt: up", "<wrn> mqtt: slow", "<err> net: down" and "plain text"
+    When the agent calls "serial_read" with cursor 0, level "wrn" and module "mqtt"
+    Then the lines "<err> mqtt: lost" and "<wrn> mqtt: slow" are returned
+    And the next cursor is 5

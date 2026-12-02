@@ -130,6 +130,25 @@ def test_write_and_expect_skips_the_echo(capture, device):
     assert [line["text"] for line in written["lines"]] == ["at AT+CFUN?"]
 
 
+def test_read_events_and_wait_take_log_filters(capture, device):
+    device.print("<inf> app: ready\r\n[00:00:01.000,000] <err> os: >>> ZEPHYR FATAL ERROR 0\r\n")
+    until(lambda: capture.buffer.last_cursor() == 2)
+    common = {"cursor": 0, "limit": 200, "level": "err", "module": "os"}
+    read = result(capture, op="read", filter=None, context_lines=0, **common)
+    events = result(capture, op="events", **common)
+    waited = result(capture, op="wait", pattern=".", timeout=0, **common)
+    assert [e["cursor"] for e in read["lines"]] == [2]
+    assert [e["cursor"] for e in events["events"]] == [2]
+    assert waited["line"]["cursor"] == 2
+
+
+def test_read_combines_regex_and_log_filters(capture, device):
+    device.print("<err> os: a\r\n<err> os: b\r\n<inf> os: b\r\n")
+    until(lambda: capture.buffer.last_cursor() == 3)
+    read = result(capture, op="read", cursor=0, limit=200, filter="b", context_lines=0, level="err")
+    assert [e["cursor"] for e in read["lines"]] == [2]
+
+
 def test_close(capture):
     assert capture.handle({"op": "close"}) == {"ok": True, "result": {}}
     assert capture.closed.is_set()
