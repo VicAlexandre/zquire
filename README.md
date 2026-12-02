@@ -29,7 +29,7 @@ manifest:
   projects:
     - name: zquire
       url: https://github.com/VicAlexandre/zquire
-      revision: v0.1.2
+      revision: v0.1.3
       path: modules/tools/zquire
 ```
 
@@ -46,7 +46,7 @@ west zquire status
 zquire is not on PyPI yet. Install it from GitHub:
 
 ```sh
-pip install git+https://github.com/VicAlexandre/zquire@v0.1.2
+pip install git+https://github.com/VicAlexandre/zquire@v0.1.3
 zquire status
 ```
 
