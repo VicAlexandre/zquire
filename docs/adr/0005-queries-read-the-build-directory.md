@@ -7,7 +7,7 @@ WS-05 asks for a Kconfig symbol's value, whether it is set, and its unmet depend
 ## Decision
 
 - `adapters/kconfig` reads the environment and the top Kconfig file from the `menuconfig` command in `build.ninja`, or in `CMakeFiles/menuconfig.dir/build.make` for Makefile builds. It runs `adapters/kconfig_helper.py` with that environment under `sys.executable`. The helper imports the `kconfiglib` of the Zephyr checkout that made the build, loads the tree and the build's `.config`, and prints the symbol as JSON.
-- The unmet dependencies are the `&&` terms of each definition's conditions, including enclosing menus and `if`s, that evaluate to `n`. They are listed only when no definition's conditions are met. A symbol defined for hundreds of SoCs would otherwise return its whole `||` expression.
+- The unmet dependencies are the `&&` terms of each definition's conditions, including enclosing menus and `if`s, that evaluate to `n`. zquire lists them only when no definition's conditions hold. A symbol defined for hundreds of SoCs would otherwise return its whole `||` expression.
 - `core/devicetree` reads `zephyr/zephyr.dts`, the merged tree dtlib writes after applying overlays. It keeps property values as written.
 - Tests install `kconfiglib` from PyPI to stand in for Zephyr's copy, and write small Kconfig trees, `.config` files and `zephyr.dts` files.
 

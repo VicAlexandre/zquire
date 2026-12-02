@@ -10,7 +10,7 @@ ZV-01 asks `runtime_stats` to run a one-shot ZView dump against a profile's ELF 
 - Before running it, zquire reads the build's `zephyr/.config`. A required option that is not `=y` fails with `ZVIEW_PREREQ`, listing the `CONFIG_…=y` lines to add. A missing optional option gives an `option_disabled` warning.
 - The runner is the override, else `flash-runner` from `runners.yaml`. The target is the override, else the value the board passes that runner as `--device` (J-Link) or `--target` (pyOCD). For other runners, ZView fills in what zquire leaves unset from the build directory.
 - `west: unknown command "zview"` in the output means ZView is not installed, and gives `ZVIEW_MISSING` with the project to add to `west.yml`. Any other failure gives `ZVIEW_FAILED` with the log's last 30 lines.
-- zquire maps ZView's rows to its own fields. A thread's state is named from its `thread_state` bits. Its CPU percent is its share of all CPU time, idle included. Its watermark is rounded to 0.1 %, and it is flagged when the rounded value reaches the threshold.
+- zquire maps ZView's rows to its own fields. A thread's state is named from its `thread_state` bits. Its CPU percent is its share of all CPU time, idle included. Its watermark is rounded to 0.1 %, and zquire flags it when the rounded value reaches the threshold.
 
 ## Alternatives
 

@@ -2,7 +2,7 @@
 
 ## Context
 
-SER-07 and FLS-05 ask the capture to give up its port while a board is flashed, mark the flash in the buffer, and reopen the port afterwards, retrying for up to 10 s while a USB console re-enumerates. SER-08 asks it to mark a port that disappears unexpectedly, and to keep trying to reopen it until `serial_close`. TWS-06 will need the same release around device testing. SER-09 bounds the buffer at 50,000 lines by default. SER-10 and SER-11 tag Zephyr's boot banner, fatal errors, assertion failures and kernel panics, and return them by cursor.
+SER-07 and FLS-05 ask the capture to give up its port while a board is flashed, mark the flash in the buffer, and reopen the port afterwards, retrying for up to 10 s while a USB console re-enumerates. SER-08 asks it to mark a port that disappears outside a flash, and to keep trying to reopen it until `serial_close`. TWS-06 will need the same release around device testing. SER-09 bounds the buffer at 50,000 lines by default. SER-10 and SER-11 tag Zephyr's boot banner, fatal errors, assertion failures and kernel panics, and return them by cursor.
 
 ## Decision
 
@@ -20,4 +20,4 @@ SER-07 and FLS-05 ask the capture to give up its port while a board is flashed, 
 
 ## Consequences
 
-Lines a board prints before the port reopens are lost. pyserial also discards input waiting when it opens a port, so a boot banner can be missed on a board that boots quickly. A device that keeps its name but fails every read adds a `disconnected` marker on each attempt. Twister's device testing (TWS-06) can use `release` and `resume` as they are.
+The capture loses lines a board prints before the port reopens. pyserial also discards input waiting when it opens a port, so the capture can miss the boot banner of a board that boots fast. A device that keeps its name but fails every read adds a `disconnected` marker on each attempt. Twister's device testing (TWS-06) can use `release` and `resume` as they are.
