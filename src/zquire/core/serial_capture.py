@@ -137,8 +137,9 @@ class Capture:
             }
         elif operation == "wait":
             cursor = request.get("cursor")
+            pattern = request["pattern"]
             result = self.buffer.wait(
-                re.compile(request["pattern"]),
+                None if pattern is None else re.compile(pattern),
                 self.buffer.last_cursor() if cursor is None else cursor,
                 request["timeout"],
                 request["limit"],

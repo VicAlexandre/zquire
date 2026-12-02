@@ -117,3 +117,11 @@ Feature: Serial capture
     When the agent calls "serial_read" with cursor 0, level "wrn" and module "mqtt"
     Then the lines "<err> mqtt: lost" and "<wrn> mqtt: slow" are returned
     And the next cursor is 5
+
+  @SER-05
+  Scenario: Wait without a pattern
+    Given a serial capture is open
+    When the agent calls "serial_wait" without a pattern and with timeout 1 s
+    And the device prints "tick 1" and "tick 2" meanwhile
+    Then the result is "elapsed" after 1 s
+    And the lines "tick 1" and "tick 2" are returned

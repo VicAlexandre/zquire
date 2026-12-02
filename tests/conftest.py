@@ -5,6 +5,7 @@ from mcp import Client, MCPError
 
 from tests.serial_device import Device
 from tests.workspaces import fake_west_build, fake_zview, t2, zview_build
+from zquire.core import serial
 from zquire.core.context import Context
 from zquire.core.runtime_stats import REQUIRED
 from zquire.core.workspace import locate
@@ -122,6 +123,8 @@ def ready_workspace(tmp_path, device, request, monkeypatch):
         # The capture process inherits it, and under mutmut needs it to find mutmut's config.
         directory.chdir(request.config.invocation_params.dir)
         invoke(TOOLS["serial_open"], {"port": device.port}, context)
+    # serial_wait without a pattern waits out its whole default timeout.
+    monkeypatch.setattr(serial, "DEFAULT_WAIT_S", 0.1)
     yield root
     invoke(TOOLS["serial_close"], {}, context)
 

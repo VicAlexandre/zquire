@@ -76,6 +76,11 @@ def test_read_warnings_and_errors_from_one_module():
     pass
 
 
+@scenario(FEATURE, "Wait without a pattern")
+def test_wait_without_a_pattern():
+    pass
+
+
 @scenario(FEATURE, "Send a shell command")
 def test_send_a_shell_command():
     pass
@@ -274,6 +279,30 @@ def agent_reads(call, outcome, cursor, filter):
 @when(parsers.parse('the agent calls "serial_wait" for "{pattern}" with timeout {timeout:d} s'))
 def agent_waits(outcome, pattern, timeout):
     outcome["wait"] = ("serial_wait", {"pattern": pattern, "timeout_s": timeout})
+
+
+@when(
+    parsers.parse('the agent calls "serial_wait" without a pattern and with timeout {timeout:d} s')
+)
+def agent_waits_without_pattern(outcome, timeout):
+    outcome["wait"] = ("serial_wait", {"timeout_s": timeout})
+
+
+@when(parsers.parse('the device prints "{first}" and "{second}" meanwhile'))
+def device_prints_meanwhile(device, call, outcome, first, second):
+    printer = threading.Timer(0.2, device.print, [f"{first}\r\n{second}\r\n"])
+    printer.start()
+    tool, arguments = outcome["wait"]
+    started = time.monotonic()
+    outcome["result"] = call(tool, **arguments)
+    outcome["waited"] = time.monotonic() - started
+    printer.join()
+
+
+@then(parsers.parse('the result is "{status}" after {seconds:d} s'))
+def result_after(outcome, status, seconds):
+    assert outcome["result"]["status"] == status
+    assert seconds <= outcome["waited"] < seconds + 2
 
 
 @given("a serial capture is open on a shell that echoes input")

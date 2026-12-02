@@ -170,7 +170,7 @@ class Buffer:
 
     def wait(
         self,
-        pattern: re.Pattern,
+        pattern: re.Pattern | None,
         cursor: int,
         timeout: float,
         limit: int,
@@ -196,7 +196,7 @@ class Buffer:
                             continue
                     elif keep is not None and not keep(entry):
                         continue
-                    elif received and pattern.search(entry["text"]):
+                    elif received and pattern is not None and pattern.search(entry["text"]):
                         return {
                             "status": "matched",
                             "line": entry,
@@ -215,7 +215,7 @@ class Buffer:
             seen = seen[:limit]
             position = seen[-1]["cursor"]
         return {
-            "status": "closed" if self._closed else "timeout",
+            "status": "closed" if self._closed else "timeout" if pattern else "elapsed",
             "line": None,
             "lines": seen,
             "next_cursor": position,

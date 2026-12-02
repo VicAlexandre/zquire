@@ -208,7 +208,7 @@ def serial_read(
 
 def serial_wait(
     context: Context,
-    pattern: str,
+    pattern: str | None = None,
     timeout_s: float | None = None,
     cursor: int | None = None,
     limit: int = DEFAULT_LIMIT,
@@ -218,7 +218,7 @@ def serial_wait(
     timeout_s = DEFAULT_WAIT_S if timeout_s is None else timeout_s
     message = {
         "op": "wait",
-        "pattern": _compile(pattern, "pattern"),
+        "pattern": None if pattern is None else _compile(pattern, "pattern"),
         "timeout": timeout_s,
         "cursor": cursor,
         "limit": limit,
