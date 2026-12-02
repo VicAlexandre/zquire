@@ -249,8 +249,21 @@ _SERIAL_ENTRY = {
             "enum": ["boot", "fatal_error", "assertion", "kernel_panic", None],
             "description": "The Zephyr event a received line reports.",
         },
+        "log": {
+            "type": ["object", "null"],
+            "description": "A Zephyr log line's prefix, parsed. Null for other lines.",
+            "properties": {
+                "time": {
+                    "type": ["string", "null"],
+                    "description": "As the device printed it. Null when it prints none.",
+                },
+                "level": {"enum": ["err", "wrn", "inf", "dbg"]},
+                "module": {"type": "string"},
+            },
+            "required": ["time", "level", "module"],
+        },
     },
-    "required": ["cursor", "time", "kind", "text", "invalid_utf8", "event"],
+    "required": ["cursor", "time", "kind", "text", "invalid_utf8", "event", "log"],
 }
 
 _TRUNCATED = {

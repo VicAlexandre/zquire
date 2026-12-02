@@ -72,6 +72,18 @@ def event(text: str) -> str | None:
     return next((name for name, pattern in _EVENTS if pattern.search(text)), None)
 
 
+# Zephyr's log output: an optional [time], then <level> module: message.
+_LOG = re.compile(
+    r"(?:\[(?P<time>[^\]]*)\]\s+)?<(?P<level>err|wrn|inf|dbg)>\s+(?P<module>[^\s:]+):"
+)
+LEVELS = ("err", "wrn", "inf", "dbg")
+
+
+def log(text: str) -> dict | None:
+    found = _LOG.match(text)
+    return None if found is None else found.groupdict()
+
+
 class Buffer:
     """Captured entries, each numbered by a cursor that starts at 1."""
 
@@ -98,6 +110,7 @@ class Buffer:
                 "text": text,
                 "invalid_utf8": invalid_utf8,
                 "event": event(text) if kind == "rx" else None,
+                "log": log(text) if kind == "rx" else None,
             }
             self._entries.append(entry)
             if len(self._entries) > self._capacity:
