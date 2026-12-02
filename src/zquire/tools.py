@@ -307,8 +307,11 @@ _NEXT_CURSOR = {
 
 _SERIAL_WAIT_OUTPUT = {
     "status": {
-        "enum": ["matched", "timeout", "closed"],
-        "description": "closed if serial_close was called while waiting.",
+        "enum": ["matched", "timeout", "elapsed", "closed"],
+        "description": (
+            "elapsed when there was no pattern to match; closed if serial_close was called "
+            "while waiting."
+        ),
     },
     "line": {**_SERIAL_ENTRY, "type": ["object", "null"]},
     "lines": {
@@ -930,7 +933,13 @@ TOOLS = {
             ),
             input_schema=_input(
                 {
-                    "pattern": {"type": "string", "description": "Python regex to search for."},
+                    "pattern": {
+                        "type": "string",
+                        "description": (
+                            "Python regex to search for. Without one, waits out the timeout "
+                            "and returns what came in."
+                        ),
+                    },
                     **_SERIAL_TIMEOUT,
                     "cursor": {
                         "type": "integer",
@@ -940,7 +949,7 @@ TOOLS = {
                     **_SERIAL_LIMIT,
                     **_LOG_FILTERS,
                 },
-                ["pattern"],
+                [],
             ),
             output_schema=_output(_SERIAL_WAIT_OUTPUT),
             handler=serial_wait,

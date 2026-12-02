@@ -535,3 +535,36 @@ def test_echo_is_recognised_before_filtering(echo_kept, expected):
         2,
         expected,
     )
+
+
+def test_wait_without_a_pattern_waits_out_the_timeout():
+    buffer = filled("before")
+    adder = threading.Timer(0.05, buffer.add, ["rx", "ready"])
+    adder.start()
+    started = time.monotonic()
+    result = buffer.wait(None, 1, 0.3, 200)
+    adder.join()
+    assert time.monotonic() - started >= 0.3
+    assert (result["status"], result["line"], texts(result["lines"])) == (
+        "elapsed",
+        None,
+        ["ready"],
+    )
+    assert result["next_cursor"] == 2
+
+
+def test_close_ends_a_wait_without_a_pattern():
+    buffer = filled()
+    closer = threading.Timer(0.1, buffer.close)
+    closer.start()
+    assert buffer.wait(None, 0, 10, 200)["status"] == "closed"
+    closer.join()
+
+
+def test_wait_without_a_pattern_resumes_after_the_limit():
+    result = filled("a", "b", "c").wait(None, 0, 0, 2)
+    assert (result["status"], texts(result["lines"]), result["next_cursor"]) == (
+        "elapsed",
+        ["a", "b"],
+        2,
+    )
