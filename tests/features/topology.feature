@@ -54,3 +54,19 @@ Feature: Workspace topology inference
     When the agent calls "deps_add" without allow_zephyr_manifest_edit
     Then the call fails with error "ZEPHYR_MANIFEST_EDIT"
     And zephyr/west.yml is unchanged
+
+  @WS-12
+  Scenario: Topdir is the manifest repository
+    Given a workspace whose west config sets manifest.path to "."
+    And the topdir contains ".git"
+    When the agent calls "status"
+    Then the result has no "unsupported_topology" warning
+
+  @WS-10 @WS-11
+  Scenario: Projects cloned inside the manifest repository
+    Given a workspace whose west config sets manifest.path to "."
+    And the manifest repository contains a Zephyr app in "app"
+    And project "zephyr" with Zephyr samples is cloned in "deps/zephyr"
+    When the agent calls "status"
+    Then the application candidates are "app"
+    And the default application is "app"

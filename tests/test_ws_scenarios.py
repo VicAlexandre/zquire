@@ -8,6 +8,7 @@ from tests.conftest import call_mcp
 from tests.workspaces import (
     APPLICATION,
     make_workspace,
+    project,
     query_build,
     t1,
     t2,
@@ -69,6 +70,16 @@ def test_t3():
 
 @scenario("features/topology.feature", "Many candidates are summarised")
 def test_many_candidates():
+    pass
+
+
+@scenario("features/topology.feature", "Topdir is the manifest repository")
+def test_topdir_is_the_manifest_repository():
+    pass
+
+
+@scenario("features/topology.feature", "Projects cloned inside the manifest repository")
+def test_projects_inside_the_manifest_repository():
     pass
 
 
@@ -155,6 +166,34 @@ def t3_workspace(root, first, second):
 @given(parsers.parse("a T3 workspace whose projects contain {count:d} Zephyr apps"))
 def t3_many(root, count):
     t3(root, *(f"app{n:02}" for n in range(count)))
+
+
+@given(parsers.parse('a workspace whose west config sets manifest.path to "{path}"'))
+def manifest_at_topdir(root, path):
+    assert path == "."
+    text = "manifest:\n  projects:\n" + project("zephyr") + "      path: deps/zephyr\n"
+    make_workspace(root, ".", {"west.yml": text})
+
+
+@given(parsers.parse('the topdir contains "{name}"'))
+def topdir_contains(root, name):
+    (root / name).mkdir()
+
+
+@given(parsers.parse('the manifest repository contains a Zephyr app in "{name}"'))
+def app_in_manifest_repository(root, name):
+    for path, content in under(name, APPLICATION).items():
+        (root / path).parent.mkdir(parents=True, exist_ok=True)
+        (root / path).write_text(content)
+
+
+@given(parsers.parse('project "{name}" with Zephyr samples is cloned in "{path}"'))
+def project_with_samples(root, name, path):
+    assert read_manifest(root).projects[name] == root / path
+    files = {**zephyr_tree(), **under("samples/hello", APPLICATION)}
+    for file, content in files.items():
+        (root / path / file).parent.mkdir(parents=True, exist_ok=True)
+        (root / path / file).write_text(content)
 
 
 @given("a workspace whose west.yml is invalid")
@@ -305,6 +344,16 @@ def evidence_mentions(result, text):
 @then(parsers.parse('the default application is "{name}"'))
 def default_application_is(result, name):
     assert result["workspace"]["default_application"] == name
+
+
+@then(parsers.re(r'the application candidates are "(?P<only>[^"]+)"$'))
+def only_candidate(result, only):
+    assert result["workspace"]["application_candidates"] == [only]
+
+
+@then(parsers.parse('the result has no "{code}" warning'))
+def no_warning(result, code):
+    assert code not in [warning["code"] for warning in result["warnings"]]
 
 
 @then(parsers.parse('the application candidates are "{first}" and "{second}"'))

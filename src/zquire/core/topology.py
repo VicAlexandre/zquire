@@ -20,10 +20,14 @@ def is_zephyr_tree(path: Path) -> bool:
     return (path / "VERSION").is_file() and (path / "Kconfig.zephyr").is_file()
 
 
-def find_applications(root: Path) -> list[Path]:
+def find_applications(root: Path, skipped: frozenset[Path] = frozenset()) -> list[Path]:
     applications = []
     for directory, subdirectories, files in os.walk(root):
-        subdirectories[:] = sorted(d for d in subdirectories if not d.startswith("."))
+        subdirectories[:] = sorted(
+            d
+            for d in subdirectories
+            if not d.startswith(".") and Path(directory, d) not in skipped
+        )
         if "CMakeLists.txt" in files:
             cmake = Path(directory, "CMakeLists.txt").read_text(errors="replace")
             if _APPLICATION_MARKER in cmake:
@@ -40,7 +44,9 @@ def infer(workspace: Workspace) -> Topology:
         return Topology(
             "T1", [f"{repository.name}/VERSION and {repository.name}/Kconfig.zephyr exist"], []
         )
-    applications = find_applications(repository)
+    # Other projects may be cloned inside the manifest repository, as with manifest.path ".".
+    projects = frozenset(manifest.projects.values())
+    applications = find_applications(repository, projects)
     if applications:
         evidence = (
             f"{repository.name} holds {len(applications)} Zephyr application(s), "
@@ -51,7 +57,7 @@ def infer(workspace: Workspace) -> Topology:
         application
         for name, path in manifest.projects.items()
         if name != "zephyr" and path.is_dir()
-        for application in find_applications(path)
+        for application in find_applications(path, projects - {path})
     ]
     return Topology(
         "T3",

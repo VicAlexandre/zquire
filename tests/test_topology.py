@@ -70,6 +70,36 @@ def test_t3_skips_declared_projects_that_are_not_cloned(tmp_path):
     assert topology(root).candidates == [tmp_path / "app1"]
 
 
+def test_t3_counts_a_nested_project_once(tmp_path):
+    projects = (
+        "    - name: outer\n      url: https://example.com/outer\n      revision: main\n"
+        "    - name: inner\n      url: https://example.com/inner\n      revision: main\n"
+        "      path: outer/inner\n"
+    )
+    files = {
+        "manifest-repo/west.yml": (
+            f"manifest:\n  projects:\n{projects}  self:\n    path: manifest-repo\n"
+        ),
+        **under("outer/app", APPLICATION),
+        **under("outer/inner/sample", APPLICATION),
+    }
+    root = make_workspace(tmp_path, "manifest-repo", files)
+    assert topology(root).candidates == [tmp_path / "outer/app", tmp_path / "outer/inner/sample"]
+
+
+def test_find_applications_skips_given_directories(tmp_path):
+    files = {
+        **under("app", APPLICATION),
+        **under("deps/lib", APPLICATION),
+        **under("deps/lib/sample", APPLICATION),
+    }
+    for path, content in files.items():
+        (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / path).write_text(content)
+    skipped = frozenset({tmp_path / "deps/lib"})
+    assert find_applications(tmp_path, skipped) == [tmp_path / "app"]
+
+
 def test_unknown_when_the_manifest_fails_to_load(tmp_path):
     root = make_workspace(
         tmp_path, "app", {"app/west.yml": "manifest: [bad", **under("app", APPLICATION)}
